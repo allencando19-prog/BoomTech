@@ -31,6 +31,7 @@ function publicUser(user) {
     id: user.id,
     name: user.name,
     email: user.email,
+    role: user.role,
   };
 }
 
@@ -79,6 +80,7 @@ router.post("/signup", authLimiter, async (req, res) => {
     await User.create({
       name: normalizedName,
       email: normalizedEmail,
+      role: "guest",
       passwordHash,
     });
     return res.status(201).json({
