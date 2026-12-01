@@ -46,54 +46,7 @@ function createSession(res, user) {
   return publicUser(user);
 }
 
-function validEmail(email) {
-  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function validPassword(password) {
-  const byteLength = Buffer.byteLength(password, "utf8");
-  return byteLength >= 8 && byteLength <= 72;
-}
-
 const areStrings = (...values) => values.every((value) => typeof value === "string");
-
-router.post("/signup", authLimiter, async (req, res) => {
-  const { name, email, password } = req.body || {};
-  if (!areStrings(name, email, password)) {
-    return res.status(400).json({ message: "Complete all fields to sign up." });
-  }
-
-  const normalizedName = name.trim();
-  const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedName || normalizedName.length > 80) {
-    return res.status(400).json({ message: "Name must be between 1 and 80 characters." });
-  }
-  if (!validEmail(normalizedEmail)) {
-    return res.status(400).json({ message: "Enter a valid email address." });
-  }
-  if (!validPassword(password)) {
-    return res.status(400).json({ message: "Password must be 8–72 bytes long." });
-  }
-
-  try {
-    const passwordHash = await bcrypt.hash(password, 12);
-    await User.create({
-      name: normalizedName,
-      email: normalizedEmail,
-      role: "guest",
-      passwordHash,
-    });
-    return res.status(201).json({
-      message: "Account created successfully. Please log in to continue.",
-    });
-  } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({ message: "An account with that email already exists." });
-    }
-    console.error("Sign-up failed:", error);
-    return res.status(500).json({ message: "Unable to create your account right now." });
-  }
-});
 
 router.post("/login", authLimiter, async (req, res) => {
   const { email, password } = req.body || {};
@@ -102,9 +55,10 @@ router.post("/login", authLimiter, async (req, res) => {
   }
 
   try {
-    const user = await User.findOne({ email: email.trim().toLowerCase() }).select(
-      "+passwordHash",
-    );
+    const user = await User.findOne({
+      email: email.trim().toLowerCase(),
+      role: "admin",
+    }).select("+passwordHash");
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
       return res.status(401).json({ message: "Email or password is incorrect." });
     }
@@ -130,10 +84,10 @@ router.get("/me", async (req, res) => {
   }
 
   try {
-    const user = await User.findById(payload.sub);
+    const user = await User.findOne({ _id: payload.sub, role: "admin" });
     if (!user) {
       clearSessionCookie(res);
-      return res.status(401).json({ message: "Your account is no longer available." });
+      return res.status(401).json({ message: "Administrator access required." });
     }
     return res.json({ user: publicUser(user) });
   } catch (error) {

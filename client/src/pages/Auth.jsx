@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { signIn, signUp } from '../services/auth.js'
+import { signIn } from '../services/auth.js'
 
 const inputClass = 'w-full rounded-xl border border-white/10 bg-[#111216] px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-[#ffd447]/60 focus:ring-2 focus:ring-[#ffd447]/10'
 
@@ -115,52 +115,19 @@ function PasswordField({
   )
 }
 
-function Auth({ onAuthenticated }) {
-  const [mode, setMode] = useState('login')
-  const [name, setName] = useState('')
+function Auth({ onAuthenticated, onCancel }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const isSignup = mode === 'signup'
-
-  function resetPasswords() {
-    setPassword('')
-    setConfirmPassword('')
-    setShowPassword(false)
-    setShowConfirmPassword(false)
-  }
-
-  function changeMode(nextMode) {
-    setMode(nextMode)
-    setError('')
-    setSuccess('')
-    resetPasswords()
-  }
 
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
-    setSuccess('')
-
-    if (isSignup && password !== confirmPassword) {
-      setError('Your passwords do not match.')
-      return
-    }
 
     setSubmitting(true)
     try {
-      if (isSignup) {
-        await signUp({ name, email, password })
-        changeMode('login')
-        setSuccess('Account created successfully. Please log in to continue.')
-        return
-      }
-
       const user = await signIn({ email, password })
       onAuthenticated(user)
     } catch (requestError) {
@@ -205,7 +172,7 @@ function Auth({ onAuthenticated }) {
               <span className="text-[#ffd447]"> next scene.</span>
             </h1>
             <p className="mt-5 max-w-lg text-base leading-7 text-slate-400 sm:text-lg">
-              Sign in to explore immersive 3D viewers, image-target experiences, and worlds you can bring to life.
+              Guests can explore every viewer freely. Administrator access is reserved for managing BoomTech.
             </p>
 
             <div className="mt-10 grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-3">
@@ -238,56 +205,17 @@ function Auth({ onAuthenticated }) {
           <section className="mx-auto w-full max-w-md rounded-[1.75rem] border border-white/10 bg-[#191a20]/90 p-6 shadow-[0_30px_100px_-40px_rgba(0,0,0,0.9)] backdrop-blur sm:p-8">
             <div className="mb-7">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ffd447]">
-                Account access
+                Administrator access
               </p>
               <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">
-                {isSignup ? 'Create your account' : 'Welcome back'}
+                Login
               </h2>
               <p className="mt-2 text-sm text-slate-400">
-                {isSignup ? 'Start exploring with a free account.' : 'Sign in to continue to your viewer library.'}
+                Sign in with the seeded administrator account.
               </p>
             </div>
-
-            <div className="mb-6 grid grid-cols-2 rounded-xl border border-white/10 bg-black/20 p-1">
-              <button
-                type="button"
-                onClick={() => changeMode('login')}
-                className={`rounded-lg px-3 py-2.5 text-sm font-medium transition ${!isSignup ? 'bg-[#ffd447] text-slate-950' : 'text-slate-400 hover:text-white'}`}
-                aria-pressed={!isSignup}
-              >
-                Log in
-              </button>
-              <button
-                type="button"
-                onClick={() => changeMode('signup')}
-                className={`rounded-lg px-3 py-2.5 text-sm font-medium transition ${isSignup ? 'bg-[#ffd447] text-slate-950' : 'text-slate-400 hover:text-white'}`}
-                aria-pressed={isSignup}
-              >
-                Sign up
-              </button>
-            </div>
-
-            {success && (
-              <p className="mb-5 rounded-xl border border-emerald-400/20 bg-emerald-400/[0.07] px-3 py-2.5 text-sm text-emerald-200" role="status">
-                {success}
-              </p>
-            )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {isSignup && (
-                <label className="block space-y-2 text-sm font-medium text-slate-300">
-                  Name
-                  <input
-                    autoComplete="name"
-                    className={inputClass}
-                    maxLength={80}
-                    onChange={(event) => setName(event.target.value)}
-                    placeholder="Your name"
-                    required
-                    value={name}
-                  />
-                </label>
-              )}
               <label className="block space-y-2 text-sm font-medium text-slate-300">
                 Email address
                 <input
@@ -301,27 +229,15 @@ function Auth({ onAuthenticated }) {
                 />
               </label>
               <PasswordField
-                autoComplete={isSignup ? 'new-password' : 'current-password'}
+                autoComplete="current-password"
                 id="password"
                 label="Password"
                 onChange={(event) => setPassword(event.target.value)}
                 onToggle={() => setShowPassword((visible) => !visible)}
-                placeholder={isSignup ? 'At least 8 characters' : 'Your password'}
+                placeholder="Your password"
                 value={password}
                 visible={showPassword}
               />
-              {isSignup && (
-                <PasswordField
-                  autoComplete="new-password"
-                  id="confirm-password"
-                  label="Confirm password"
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  onToggle={() => setShowConfirmPassword((visible) => !visible)}
-                  placeholder="Re-enter your password"
-                  value={confirmPassword}
-                  visible={showConfirmPassword}
-                />
-              )}
 
               {error && (
                 <p className="rounded-xl border border-rose-400/20 bg-rose-400/[0.07] px-3 py-2.5 text-sm text-rose-200" role="alert">
@@ -334,10 +250,18 @@ function Auth({ onAuthenticated }) {
                 disabled={submitting}
                 type="submit"
               >
-                {submitting ? 'Please wait…' : isSignup ? 'Create account' : 'Log in'}
+                {submitting ? 'Please wait…' : 'Log in'}
                 {!submitting && <span aria-hidden="true">→</span>}
               </button>
             </form>
+
+            <button
+              className="mt-4 w-full rounded-xl px-4 py-3 text-sm font-medium text-slate-400 transition hover:text-white"
+              onClick={onCancel}
+              type="button"
+            >
+              Continue as guest
+            </button>
 
             <p className="mt-5 text-center text-xs leading-5 text-slate-500">
               Your account details are stored securely. Passwords are never saved in plain text.

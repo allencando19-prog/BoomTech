@@ -62,6 +62,8 @@ const viewerSections = [
 ]
 
 function Home({ onSignOut, signOutError, user }) {
+  const isAdmin = user?.role === 'admin'
+
   return (
     <main className="min-h-screen bg-[#111216] text-slate-100">
       <div className="mx-auto max-w-7xl px-5 pb-16 sm:px-8 lg:px-10">
@@ -78,18 +80,20 @@ function Home({ onSignOut, signOutError, user }) {
               <span className="block text-[10px] font-medium uppercase tracking-[0.2em] text-slate-500">Viewer studio</span>
             </span>
           </a>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-xs text-slate-400 sm:inline">
-              {user?.name ? `Hi, ${user.name}` : user?.email}
-            </span>
-            <button
-              className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
-              onClick={onSignOut}
-              type="button"
-            >
-              Sign out
-            </button>
-          </div>
+          {isAdmin && (
+            <div className="flex items-center gap-3">
+              <span className="hidden text-xs text-slate-400 sm:inline">
+                Hi, {user.name || user.email}
+              </span>
+              <button
+                className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
+                onClick={onSignOut}
+                type="button"
+              >
+                Sign out
+              </button>
+            </div>
+          )}
         </header>
 
         {signOutError && (

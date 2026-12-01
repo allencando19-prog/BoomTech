@@ -45,10 +45,6 @@ export async function signIn(credentials) {
   return data.user
 }
 
-export async function signUp(details) {
-  await post('/signup', details)
-}
-
 export async function signOut() {
   await post('/logout')
 }
