@@ -33,9 +33,9 @@ module.exports = {
       path: appBase,
       "post-setup": `mkdir -p ${appBase}/shared`,
       "post-deploy": [
-        `test -f ${appBase}/shared/scene.env`,
-        `ln -sfn ${appBase}/shared/scene.env ${appBase}/.env`,
-        `ln -sfn ${appBase}/shared/scene.env ${appBase}/current/server/.env`,
+        `test -f ${appBase}/shared/.env`,
+        `ln -sfn ${appBase}/shared/.env ${appBase}/.env`,
+        `ln -sfn ${appBase}/shared/.env ${appBase}/current/server/.env`,
         `cd ${appBase}/current/server && npm ci --omit=dev && npm run --if-present migrate`,
         `cd ${appBase}/current/client && npm ci && npm run build`,
         `cd ${appBase} && pm2 startOrRestart current/ecosystem.config.cjs --env staging --update-env && pm2 save`,

@@ -105,10 +105,10 @@ Run these commands from the repository root on your workstation. Install PM2 loc
 pm2 deploy ecosystem.config.cjs staging setup
 ```
 
-After setup, create `/var/www/scene/shared/scene.env` on the VPS using [scene.env.example](scene.env.example) as a template. Set a real MongoDB URI, a private random JWT secret, and `CLIENT_ORIGIN=https://internship-2026-a.boomtech.co`. Protect the file:
+After setup, create `/var/www/scene/shared/.env` on the VPS using [scene.env.example](scene.env.example) as a template. Set a real MongoDB URI, a private random JWT secret, and `CLIENT_ORIGIN=https://internship-2026-a.boomtech.co`. Protect the file:
 
 ```bash
-chmod 600 /var/www/scene/shared/scene.env
+chmod 600 /var/www/scene/shared/.env
 ```
 
 Generate a JWT secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. The sample MongoDB URI works only if MongoDB is installed locally on the VPS; otherwise use the URI for your managed database.
@@ -191,7 +191,7 @@ This creates a release, installs the server and client dependencies, builds the 
 Edit the shared environment file on the VPS:
 
 ```bash
-nano /var/www/scene/shared/scene.env
+nano /var/www/scene/shared/.env
 pm2 restart scene --update-env
 ```
 
