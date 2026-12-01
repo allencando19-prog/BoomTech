@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { signIn, signUp } from '../services/auth.js'
 
+const inputClass = 'w-full rounded-xl border border-white/10 bg-[#111216] px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-[#ffd447]/60 focus:ring-2 focus:ring-[#ffd447]/10'
+
 const features = [
   {
     title: 'Explore 3D',
@@ -91,7 +93,7 @@ function PasswordField({
         <input
           id={id}
           autoComplete={autoComplete}
-          className="w-full rounded-xl border border-white/10 bg-[#111216] px-4 py-3 pr-12 text-white outline-none transition placeholder:text-slate-600 focus:border-[#ffd447]/60 focus:ring-2 focus:ring-[#ffd447]/10"
+          className={`${inputClass} pr-12`}
           minLength={8}
           onChange={onChange}
           placeholder={placeholder}
@@ -126,14 +128,18 @@ function Auth({ onAuthenticated }) {
   const [submitting, setSubmitting] = useState(false)
   const isSignup = mode === 'signup'
 
-  function changeMode(nextMode) {
-    setMode(nextMode)
-    setError('')
-    setSuccess('')
+  function resetPasswords() {
     setPassword('')
     setConfirmPassword('')
     setShowPassword(false)
     setShowConfirmPassword(false)
+  }
+
+  function changeMode(nextMode) {
+    setMode(nextMode)
+    setError('')
+    setSuccess('')
+    resetPasswords()
   }
 
   async function handleSubmit(event) {
@@ -150,11 +156,7 @@ function Auth({ onAuthenticated }) {
     try {
       if (isSignup) {
         await signUp({ name, email, password })
-        setMode('login')
-        setPassword('')
-        setConfirmPassword('')
-        setShowPassword(false)
-        setShowConfirmPassword(false)
+        changeMode('login')
         setSuccess('Account created successfully. Please log in to continue.')
         return
       }
@@ -277,7 +279,7 @@ function Auth({ onAuthenticated }) {
                   Name
                   <input
                     autoComplete="name"
-                    className="w-full rounded-xl border border-white/10 bg-[#111216] px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-[#ffd447]/60 focus:ring-2 focus:ring-[#ffd447]/10"
+                    className={inputClass}
                     maxLength={80}
                     onChange={(event) => setName(event.target.value)}
                     placeholder="Your name"
@@ -290,7 +292,7 @@ function Auth({ onAuthenticated }) {
                 Email address
                 <input
                   autoComplete="email"
-                  className="w-full rounded-xl border border-white/10 bg-[#111216] px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-[#ffd447]/60 focus:ring-2 focus:ring-[#ffd447]/10"
+                  className={inputClass}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="you@example.com"
                   required

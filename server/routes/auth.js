@@ -7,6 +7,12 @@ const User = require("../models/User");
 const router = express.Router();
 const cookieName = "boomtech_session";
 const sessionDurationMs = 7 * 24 * 60 * 60 * 1000;
+const sessionCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+  path: "/",
+};
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -16,23 +22,8 @@ const authLimiter = rateLimit({
   message: { message: "Too many attempts. Please try again in 15 minutes." },
 });
 
-function cookieOptions() {
-  return {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: sessionDurationMs,
-  };
-}
-
 function clearSessionCookie(res) {
-  res.clearCookie(cookieName, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-  });
+  res.clearCookie(cookieName, sessionCookieOptions);
 }
 
 function publicUser(user) {
@@ -47,7 +38,10 @@ function createSession(res, user) {
   const token = jwt.sign({ sub: user.id }, process.env.JWT_SECRET, {
     expiresIn: "7d",
   });
-  res.cookie(cookieName, token, cookieOptions());
+  res.cookie(cookieName, token, {
+    ...sessionCookieOptions,
+    maxAge: sessionDurationMs,
+  });
   return publicUser(user);
 }
 
@@ -60,13 +54,11 @@ function validPassword(password) {
   return byteLength >= 8 && byteLength <= 72;
 }
 
+const areStrings = (...values) => values.every((value) => typeof value === "string");
+
 router.post("/signup", authLimiter, async (req, res) => {
   const { name, email, password } = req.body || {};
-  if (
-    typeof name !== "string" ||
-    typeof email !== "string" ||
-    typeof password !== "string"
-  ) {
+  if (!areStrings(name, email, password)) {
     return res.status(400).json({ message: "Complete all fields to sign up." });
   }
 
@@ -103,7 +95,7 @@ router.post("/signup", authLimiter, async (req, res) => {
 
 router.post("/login", authLimiter, async (req, res) => {
   const { email, password } = req.body || {};
-  if (typeof email !== "string" || typeof password !== "string") {
+  if (!areStrings(email, password)) {
     return res.status(400).json({ message: "Enter your email and password." });
   }
 

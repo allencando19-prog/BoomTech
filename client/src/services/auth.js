@@ -28,26 +28,27 @@ async function request(path, options = {}) {
   return data
 }
 
+function post(path, body) {
+  return request(path, {
+    method: 'POST',
+    ...(body && { body: JSON.stringify(body) }),
+  })
+}
+
 export async function getSession() {
   const data = await request('/me')
   return data?.user ?? null
 }
 
 export async function signIn(credentials) {
-  const data = await request('/login', {
-    method: 'POST',
-    body: JSON.stringify(credentials),
-  })
+  const data = await post('/login', credentials)
   return data.user
 }
 
 export async function signUp(details) {
-  await request('/signup', {
-    method: 'POST',
-    body: JSON.stringify(details),
-  })
+  await post('/signup', details)
 }
 
 export async function signOut() {
-  await request('/logout', { method: 'POST' })
+  await post('/logout')
 }
