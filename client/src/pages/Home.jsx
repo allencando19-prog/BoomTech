@@ -61,7 +61,7 @@ const viewerSections = [
   },
 ]
 
-function Home() {
+function Home({ onSignOut, signOutError, user }) {
   return (
     <main className="min-h-screen bg-[#111216] text-slate-100">
       <div className="mx-auto max-w-7xl px-5 pb-16 sm:px-8 lg:px-10">
@@ -78,10 +78,25 @@ function Home() {
               <span className="block text-[10px] font-medium uppercase tracking-[0.2em] text-slate-500">Viewer studio</span>
             </span>
           </a>
-          <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-400 sm:inline-flex">
-            Immersive experiences
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-xs text-slate-400 sm:inline">
+              {user?.name ? `Hi, ${user.name}` : user?.email}
+            </span>
+            <button
+              className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
+              onClick={onSignOut}
+              type="button"
+            >
+              Sign out
+            </button>
+          </div>
         </header>
+
+        {signOutError && (
+          <p className="mt-4 rounded-lg border border-rose-400/20 bg-rose-400/[0.07] px-4 py-3 text-sm text-rose-200" role="alert">
+            {signOutError}
+          </p>
+        )}
 
         <section className="py-12 sm:py-16">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#ffd447]/20 bg-[#ffd447]/[0.07] px-3 py-1.5 text-xs font-medium text-[#ffe58a]">
