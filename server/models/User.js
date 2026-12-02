@@ -17,6 +17,12 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxlength: 254,
     },
+    role: {
+      type: String,
+      enum: ["admin", "guest"],
+      default: "guest",
+      required: true,
+    },
     passwordHash: {
       type: String,
       required: true,

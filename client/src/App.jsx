@@ -3,42 +3,35 @@ import Auth from './pages/Auth.jsx'
 import Home from './pages/Home.jsx'
 import { getSession, signOut } from './services/auth.js'
 
+const isAdminPath = window.location.pathname.replace(/\/+$/, '') === '/admin'
+
 function App() {
   const [user, setUser] = useState(null)
-  const [checkingSession, setCheckingSession] = useState(true)
-  const [sessionError, setSessionError] = useState('')
+  const [checkingSession, setCheckingSession] = useState(isAdminPath)
   const [signOutError, setSignOutError] = useState('')
-
-  async function checkSession() {
-    setCheckingSession(true)
-    setSessionError('')
-    try {
-      setUser(await getSession())
-    } catch (error) {
-      setSessionError(error.message)
-    } finally {
-      setCheckingSession(false)
-    }
-  }
 
   useEffect(() => {
     let active = true
 
-    getSession()
-      .then((currentUser) => {
-        if (active) setUser(currentUser)
-      })
-      .catch((error) => {
-        if (active) setSessionError(error.message)
-      })
-      .finally(() => {
-        if (active) setCheckingSession(false)
-      })
+    if (isAdminPath) {
+      getSession()
+        .then((currentUser) => {
+          if (active) setUser(currentUser)
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setCheckingSession(false)
+        })
+    }
 
     return () => {
       active = false
     }
   }, [])
+
+  function handleAuthenticated(admin) {
+    setUser(admin)
+  }
 
   async function handleSignOut() {
     setSignOutError('')
@@ -50,6 +43,10 @@ function App() {
     }
   }
 
+  if (!isAdminPath) {
+    return <Home user={null} />
+  }
+
   if (checkingSession) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#111216] text-[#ffd447]">
@@ -58,29 +55,22 @@ function App() {
     )
   }
 
-  if (sessionError) {
+  if (!user) {
     return (
-      <main className="grid min-h-screen place-items-center bg-[#111216] px-5 text-center text-white">
-        <div className="max-w-md">
-          <h1 className="text-2xl font-semibold">Can’t connect to BoomTech</h1>
-          <p className="mt-3 text-sm text-slate-400">{sessionError}</p>
-          <button
-            className="mt-6 rounded-xl bg-[#ffd447] px-5 py-3 text-sm font-bold text-slate-950"
-            onClick={checkSession}
-            type="button"
-          >
-            Try again
-          </button>
-        </div>
-      </main>
+      <Auth
+        onAuthenticated={handleAuthenticated}
+        onCancel={() => window.location.assign('/')}
+      />
     )
   }
 
-  if (!user) {
-    return <Auth onAuthenticated={setUser} />
-  }
-
-  return <Home onSignOut={handleSignOut} signOutError={signOutError} user={user} />
+  return (
+    <Home
+      onSignOut={handleSignOut}
+      signOutError={signOutError}
+      user={user}
+    />
+  )
 }
 
 export default App
