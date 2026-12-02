@@ -3,62 +3,6 @@ import { signIn } from '../services/auth.js'
 
 const inputClass = 'w-full rounded-xl border border-white/10 bg-[#111216] px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-[#ffd447]/60 focus:ring-2 focus:ring-[#ffd447]/10'
 
-const features = [
-  {
-    title: 'Explore 3D',
-    category: '3D SCENES',
-    description: 'Rotate and inspect standalone models from every angle.',
-    type: 'scene',
-    glow: 'bg-[#ffd447]/10',
-    iconColor: 'text-[#ffd447]',
-  },
-  {
-    title: 'Scan targets',
-    category: 'IMAGE TARGETS',
-    description: 'See image markers connect to interactive content.',
-    type: 'target',
-    glow: 'bg-rose-300/10',
-    iconColor: 'text-rose-200',
-  },
-  {
-    title: 'Enter worlds',
-    category: 'WORLD TRACKING',
-    description: 'Explore ideas placed into the space around you.',
-    type: 'world',
-    glow: 'bg-sky-300/10',
-    iconColor: 'text-sky-200',
-  },
-]
-
-function FeatureIcon({ type }) {
-  if (type === 'target') {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" className="size-5" aria-hidden="true">
-        <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-        <circle cx="12" cy="12" r="4.25" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="12" cy="12" r="1" fill="currentColor" />
-      </svg>
-    )
-  }
-
-  if (type === 'world') {
-    return (
-      <svg viewBox="0 0 24 24" fill="none" className="size-5" aria-hidden="true">
-        <path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
-        <circle cx="12" cy="9" r="2.4" stroke="currentColor" strokeWidth="1.7" />
-        <path d="M4.5 20h15" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      </svg>
-    )
-  }
-
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="size-5" aria-hidden="true">
-      <path d="m12 2.8 8 4.6v9.2l-8 4.6-8-4.6V7.4l8-4.6Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
-      <path d="m4.3 7.5 7.7 4.4 7.7-4.4M12 12v9" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
 function EyeIcon({ visible }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className="size-5" aria-hidden="true">
@@ -115,7 +59,7 @@ function PasswordField({
   )
 }
 
-function Auth({ onAuthenticated, onCancel }) {
+function Auth({ onAuthenticated, onThemeChange, theme }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -138,7 +82,7 @@ function Auth({ onAuthenticated, onCancel }) {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#111216] text-slate-100">
+    <main data-theme={theme} className="auth-page relative min-h-screen overflow-hidden bg-[#111216] text-slate-100">
       <div className="pointer-events-none absolute -left-40 -top-40 size-[30rem] rounded-full bg-[#ffd447]/[0.07] blur-[110px]" />
       <div className="pointer-events-none absolute -bottom-48 right-0 size-[34rem] rounded-full bg-amber-500/[0.05] blur-[120px]" />
 
@@ -154,54 +98,32 @@ function Auth({ onAuthenticated, onCancel }) {
                 <span className="text-white">TECH</span>
               </span>
               <span className="block text-[10px] font-medium uppercase tracking-[0.2em] text-slate-500">
-                Viewer studio
+                Scene
               </span>
             </span>
           </a>
-          <span className="hidden text-xs text-slate-500 sm:block">Your scenes, all in one place</span>
+          <button
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            aria-pressed={theme === 'light'}
+            className="theme-toggle grid size-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
+            onClick={onThemeChange}
+            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            type="button"
+          >
+            <svg viewBox="0 0 24 24" fill="none" className="size-5" aria-hidden="true">
+              {theme === 'dark' ? (
+                <>
+                  <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.7" />
+                  <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                </>
+              ) : (
+                <path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+              )}
+            </svg>
+          </button>
         </header>
 
-        <div className="grid flex-1 items-center gap-12 py-12 lg:grid-cols-[1fr_0.85fr] lg:items-start lg:gap-20">
-          <section className="max-w-xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#ffd447]/20 bg-[#ffd447]/[0.07] px-3 py-1.5 text-xs font-medium text-[#ffe58a]">
-              <span className="size-1.5 rounded-full bg-[#ffd447]" />
-              Welcome to BoomTech
-            </div>
-            <h1 className="mt-6 text-4xl font-semibold tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">
-              Step into your
-              <span className="text-[#ffd447]"> next scene.</span>
-            </h1>
-            <p className="mt-5 max-w-lg text-base leading-7 text-slate-400 sm:text-lg">
-              Guests can explore every viewer freely. Administrator access is reserved for managing BoomTech.
-            </p>
-
-            <div className="mt-10 grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-3">
-              {features.map((feature) => (
-                <article
-                  key={feature.title}
-                  className="group relative isolate overflow-hidden rounded-2xl border border-white/[0.09] bg-[#191a20] p-4 transition duration-200 hover:-translate-y-1 hover:border-white/20 hover:bg-[#1d1e24]"
-                >
-                  <div className={`pointer-events-none absolute -right-8 -top-8 -z-10 size-24 rounded-full blur-2xl ${feature.glow}`} />
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`grid size-10 place-items-center rounded-xl border border-white/[0.07] bg-black/20 ${feature.iconColor}`}>
-                      <FeatureIcon type={feature.type} />
-                    </span>
-                    <span className="text-[9px] font-semibold tracking-[0.12em] text-slate-500">
-                      {feature.category}
-                    </span>
-                  </div>
-                  <h2 className="mt-5 text-sm font-semibold tracking-tight text-white">
-                    {feature.title}
-                  </h2>
-                  <p className="mt-2 text-xs leading-5 text-slate-400">
-                    {feature.description}
-                  </p>
-                  <div className="mt-4 h-px w-full bg-gradient-to-r from-white/15 to-transparent" />
-                </article>
-              ))}
-            </div>
-          </section>
-
+        <div className="grid flex-1 place-items-center py-12">
           <section className="mx-auto w-full max-w-md rounded-[1.75rem] border border-white/10 bg-[#191a20]/90 p-6 shadow-[0_30px_100px_-40px_rgba(0,0,0,0.9)] backdrop-blur sm:p-8">
             <div className="mb-7">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ffd447]">
@@ -254,14 +176,6 @@ function Auth({ onAuthenticated, onCancel }) {
                 {!submitting && <span aria-hidden="true">→</span>}
               </button>
             </form>
-
-            <button
-              className="mt-4 w-full rounded-xl px-4 py-3 text-sm font-medium text-slate-400 transition hover:text-white"
-              onClick={onCancel}
-              type="button"
-            >
-              Continue as guest
-            </button>
 
             <p className="mt-5 text-center text-xs leading-5 text-slate-500">
               Your account details are stored securely. Passwords are never saved in plain text.

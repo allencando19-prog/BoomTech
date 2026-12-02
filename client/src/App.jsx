@@ -3,9 +3,16 @@ import Auth from './pages/Auth.jsx'
 import Home from './pages/Home.jsx'
 import { getSession, signOut } from './services/auth.js'
 
-const isAdminPath = window.location.pathname.replace(/\/+$/, '') === '/admin'
+const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
+const isAdminPath = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/')
+const adminPathParts = normalizedPath.split('/').slice(2)
+const adminSection = adminPathParts[0] || 'dashboard'
 
 function App() {
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = window.localStorage.getItem('boomtech-theme')
+    return savedTheme === 'light' ? 'light' : 'dark'
+  })
   const [user, setUser] = useState(null)
   const [checkingSession, setCheckingSession] = useState(isAdminPath)
   const [signOutError, setSignOutError] = useState('')
@@ -33,6 +40,14 @@ function App() {
     setUser(admin)
   }
 
+  function handleThemeChange() {
+    setTheme((currentTheme) => {
+      const nextTheme = currentTheme === 'dark' ? 'light' : 'dark'
+      window.localStorage.setItem('boomtech-theme', nextTheme)
+      return nextTheme
+    })
+  }
+
   async function handleSignOut() {
     setSignOutError('')
     try {
@@ -44,7 +59,7 @@ function App() {
   }
 
   if (!isAdminPath) {
-    return <Home user={null} />
+    return <Home user={null} theme={theme} onThemeChange={handleThemeChange} />
   }
 
   if (checkingSession) {
@@ -59,7 +74,8 @@ function App() {
     return (
       <Auth
         onAuthenticated={handleAuthenticated}
-        onCancel={() => window.location.assign('/')}
+        onThemeChange={handleThemeChange}
+        theme={theme}
       />
     )
   }
@@ -69,6 +85,9 @@ function App() {
       onSignOut={handleSignOut}
       signOutError={signOutError}
       user={user}
+      adminSection={adminSection}
+      theme={theme}
+      onThemeChange={handleThemeChange}
     />
   )
 }

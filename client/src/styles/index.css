@@ -1,1 +1,76 @@
 @import "tailwindcss";
+
+.dashboard-page {
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.dashboard-page[data-theme="light"] {
+  background-color: #f5f7fa;
+  color: #172033;
+}
+
+.dashboard-page[data-theme="light"] [class~="text-white"]:not(.viewer-card *):not(.scene-preview *) {
+  color: #172033;
+}
+
+.dashboard-page[data-theme="light"] [class~="text-slate-100"],
+.dashboard-page[data-theme="light"] [class~="text-slate-300"],
+.dashboard-page[data-theme="light"] [class~="text-slate-400"],
+.dashboard-page[data-theme="light"] [class~="text-slate-500"] {
+  color: #596579;
+}
+
+.dashboard-page[data-theme="light"] [class~="border-white/10"],
+.dashboard-page[data-theme="light"] [class~="border-white/15"] {
+  border-color: rgb(23 32 51 / 14%);
+}
+
+.dashboard-page[data-theme="light"] [class~="bg-white/[0.04]"] {
+  background-color: rgb(23 32 51 / 4%);
+}
+
+.dashboard-page[data-theme="light"] .theme-toggle {
+  color: #334155;
+}
+
+.dashboard-page[data-theme="light"] .admin-sidebar {
+  background-color: #eef1f6;
+}
+
+.dashboard-page[data-theme="light"] .admin-nav-link.is-active {
+  background-color: rgb(217 164 0 / 14%);
+  color: #765800;
+}
+
+.auth-page[data-theme="light"] {
+  background-color: #f5f7fa;
+  color: #172033;
+}
+
+.auth-page[data-theme="light"] [class~="text-white"] {
+  color: #172033;
+}
+
+.auth-page[data-theme="light"] [class~="text-slate-100"],
+.auth-page[data-theme="light"] [class~="text-slate-300"],
+.auth-page[data-theme="light"] [class~="text-slate-400"],
+.auth-page[data-theme="light"] [class~="text-slate-500"] {
+  color: #596579;
+}
+
+.auth-page[data-theme="light"] [class~="border-white/10"] {
+  border-color: rgb(23 32 51 / 14%);
+}
+
+.auth-page[data-theme="light"] [class~="bg-[#191a20]/90"] {
+  background-color: rgb(255 255 255 / 92%);
+}
+
+.auth-page[data-theme="light"] [class~="bg-[#111216]"] {
+  background-color: #f1f4f8;
+}
+
+.auth-page[data-theme="light"] .theme-toggle {
+  color: #334155;
+  background-color: rgb(23 32 51 / 4%);
+}
