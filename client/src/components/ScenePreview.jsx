@@ -101,7 +101,7 @@ function ScenePreview() {
     <div
       role="img"
       aria-label="Interactive WebGL preview. Drag to rotate the 3D scene."
-      className="relative h-64 overflow-hidden rounded-3xl border border-[#ffd447]/15 bg-slate-950 sm:h-80 lg:h-[22rem]"
+      className="scene-preview relative h-64 overflow-hidden rounded-3xl border border-[#ffd447]/15 bg-slate-950 sm:h-80 lg:h-[22rem]"
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(255,212,71,0.16),transparent_58%)]" />
       <Canvas
