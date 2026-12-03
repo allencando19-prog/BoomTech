@@ -50,7 +50,7 @@ function AdminIcon({ section }) {
   return <svg viewBox="0 0 24 24" fill="none" className="size-[18px]" aria-hidden="true" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{paths[section]}</svg>
 }
 
-function Home({ adminSection = 'dashboard', onSignOut, onThemeChange, signOutError, theme, user }) {
+function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onThemeChange, signOutError, theme, user }) {
   const isAdmin = user?.role === 'admin'
   const sectionTitle = adminSectionTitles[adminSection] || 'Dashboard'
   const [games, setGames] = useState([])
@@ -116,6 +116,7 @@ function Home({ adminSection = 'dashboard', onSignOut, onThemeChange, signOutErr
             </span>
           </a>
           <div className="flex items-center gap-3">
+            {adminReturn && <a className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]" href="/admin">Back to dashboard</a>}
             <button
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
               aria-pressed={theme === 'light'}

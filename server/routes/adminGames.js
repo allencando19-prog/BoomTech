@@ -3,9 +3,45 @@ const mongoose = require("mongoose");
 const Game = require("../models/Game");
 const Build = require("../models/Build");
 const { removeBuildFiles } = require("../utils/buildFiles");
+const gameUpload = require("../middleware/gameUpload");
+const { uploadUrl, removeStoredFile } = require("../config/uploads");
 
 const router = express.Router();
 const allowedFields = ["title", "description", "viewerType", "activeBuildId", "status"];
+const assetFiles = { logo: "logoUrl", arCamera: "arCameraUrl", tracker: "trackerUrl", opencv: "opencvUrl" };
+const assetFields = ["backgroundColor", "alignment", "fillColor", "emptyColor", "barWidth", "barHeight", "loadingText", "loadingFont"];
+const hexColor = /^#[0-9a-fA-F]{6}$/;
+const slugify = (title) => title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function assetData(req) {
+  const body = req.body.assets || {};
+  const assets = {};
+  for (const field of assetFields) {
+    const value = req.body[field] ?? body[field];
+    if (value !== undefined) assets[field] = value;
+  }
+  for (const [field, urlField] of Object.entries(assetFiles)) {
+    if (req.files?.[field]?.[0]) assets[urlField] = uploadUrl(req.files[field][0].path);
+  }
+  return assets;
+}
+
+function cleanupNewAssets(assets) {
+  for (const field of Object.values(assetFiles)) removeStoredFile(assets[field]);
+}
+
+function invalidAssets(assets) {
+  return ["backgroundColor", "fillColor", "emptyColor"].some((field) => assets[field] !== undefined && !hexColor.test(assets[field]));
+}
+
+async function uniqueSlug(title, exceptId) {
+  const base = slugify(title);
+  if (!base) return null;
+  let slug = base;
+  let suffix = 2;
+  while (await Game.exists({ slug, ...(exceptId ? { _id: { $ne: exceptId } } : {}) })) slug = `${base}-${suffix++}`;
+  return slug;
+}
 
 function gameData(body = {}) {
   const data = Object.fromEntries(
@@ -31,16 +67,24 @@ router.get("/", async (_req, res) => {
   }
 });
 
-router.post("/", async (req, res) => {
+router.post("/", gameUpload, async (req, res) => {
   const data = gameData(req.body);
-  if (!data.title) return res.status(400).json({ message: "Game title is required." });
+  const assets = assetData(req);
+  if (!data.title || !slugify(data.title) || invalidAssets(assets)) {
+    cleanupNewAssets(assets);
+    return res.status(400).json({ message: "Enter a valid game title and asset colors." });
+  }
   if (data.status === "published") {
+    cleanupNewAssets(assets);
     return res.status(400).json({ message: "Create a ready build before publishing the game." });
   }
   try {
-    const game = await Game.create({ ...data, activeBuildId: null, createdBy: req.admin.id });
+    const slug = await uniqueSlug(data.title);
+    const game = await Game.create({ ...data, slug, assets, activeBuildId: null, createdBy: req.admin.id });
     return res.status(201).json({ game });
   } catch (error) {
+    cleanupNewAssets(assets);
+    if (error.code === 11000) return res.status(409).json({ message: "That game URL is already in use. Please try again." });
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: "Check the game details and try again." });
     }
@@ -49,30 +93,47 @@ router.post("/", async (req, res) => {
   }
 });
 
-router.patch("/:id", async (req, res) => {
+router.patch("/:id", gameUpload, async (req, res) => {
+  const assets = assetData(req);
   if (!mongoose.isValidObjectId(req.params.id)) {
+    cleanupNewAssets(assets);
     return res.status(404).json({ message: "Game not found." });
   }
   const data = gameData(req.body);
   try {
     const game = await Game.findById(req.params.id);
-    if (!game) return res.status(404).json({ message: "Game not found." });
+    if (!game) {
+      cleanupNewAssets(assets);
+      return res.status(404).json({ message: "Game not found." });
+    }
+    if (invalidAssets(assets) || (data.title !== undefined && !slugify(data.title))) {
+      cleanupNewAssets(assets);
+      return res.status(400).json({ message: "Enter a valid game title and asset colors." });
+    }
 
     const selectedBuildId = data.activeBuildId !== undefined
       ? data.activeBuildId
       : game.activeBuildId;
     const selectedBuild = await validateActiveBuild(game.id, selectedBuildId);
     if (selectedBuildId && !selectedBuild) {
+      cleanupNewAssets(assets);
       return res.status(400).json({ message: "Select a ready build linked to this game." });
     }
     if ((data.status || game.status) === "published" && !selectedBuild) {
+      cleanupNewAssets(assets);
       return res.status(400).json({ message: "Published games require a ready active build." });
     }
 
+    const replaced = Object.values(assetFiles).map((field) => assets[field] && game.assets?.[field]).filter(Boolean);
+    if (!game.slug || (data.title !== undefined && data.title !== game.title)) game.slug = await uniqueSlug(data.title || game.title, game._id);
     Object.assign(game, data);
+    Object.assign(game.assets, assets);
     await game.save();
+    for (const url of replaced) removeStoredFile(url);
     return res.json({ game });
   } catch (error) {
+    cleanupNewAssets(assets);
+    if (error.code === 11000) return res.status(409).json({ message: "That game URL is already in use. Please try again." });
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: "Check the game details and try again." });
     }
@@ -89,6 +150,7 @@ router.delete("/:id", async (req, res) => {
     const game = await Game.findById(req.params.id);
     if (!game) return res.status(404).json({ message: "Game not found." });
     const builds = await Build.find({ gameId: game._id });
+    for (const field of Object.values(assetFiles)) removeStoredFile(game.assets?.[field]);
     for (const build of builds) removeBuildFiles(build);
     await Build.deleteMany({ gameId: game._id });
     await game.deleteOne();

@@ -19,12 +19,12 @@ router.get("/", async (_req, res) => {
 });
 
 router.get("/:id", async (req, res) => {
-  if (!mongoose.isValidObjectId(req.params.id)) {
+  if (!mongoose.isValidObjectId(req.params.id) && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(req.params.id)) {
     return res.status(404).json({ message: "Game not found." });
   }
   try {
     const game = await Game.findOne({
-      _id: req.params.id,
+      ...(mongoose.isValidObjectId(req.params.id) ? { _id: req.params.id } : { slug: req.params.id }),
       status: "published",
       activeBuildId: { $ne: null },
     }).select("-createdBy").lean();

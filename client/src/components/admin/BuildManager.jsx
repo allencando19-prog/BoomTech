@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createBuild, deleteBuild, getAdminGames, getBuilds, updateBuild } from '../../services/content.js'
-import { EmptyState, Field, FormActions, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
+import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
+import EditorDialog from './EditorDialog.jsx'
 
 const emptyForm = { gameId: '', version: '', description: '', status: 'draft' }
 const fileInputs = [
@@ -16,11 +17,18 @@ function BuildManager() {
   const [form, setForm] = useState(emptyForm)
   const [files, setFiles] = useState({})
   const [editingId, setEditingId] = useState(null)
+  const [editorOpen, setEditorOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [formKey, setFormKey] = useState(0)
+
+  useEffect(() => {
+    if (!success) return undefined
+    const timer = window.setTimeout(() => setSuccess(''), 5000)
+    return () => window.clearTimeout(timer)
+  }, [success])
 
   const load = useCallback(async () => {
     try {
@@ -55,6 +63,20 @@ function BuildManager() {
     setFormKey((key) => key + 1)
   }
 
+  function closeEditor() {
+    if (saving) return
+    setEditorOpen(false)
+    resetForm()
+    setError('')
+  }
+
+  function openCreateEditor() {
+    resetForm()
+    setError('')
+    setSuccess('')
+    setEditorOpen(true)
+  }
+
   function editBuild(build) {
     setForm({ gameId: build.gameId, version: build.version, description: build.description || '', status: build.status })
     setFiles({})
@@ -62,7 +84,7 @@ function BuildManager() {
     setError('')
     setSuccess('')
     setFormKey((key) => key + 1)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setEditorOpen(true)
   }
 
   async function handleSubmit(event) {
@@ -83,6 +105,7 @@ function BuildManager() {
       }
       resetForm()
       await load()
+      setEditorOpen(false)
     } catch (requestError) {
       setError(requestError.message)
     } finally {
@@ -106,15 +129,16 @@ function BuildManager() {
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(19rem,0.72fr)_minmax(0,1.28fr)]">
-      <form key={formKey} className={`${panelClass} h-fit space-y-4 xl:sticky xl:top-6`} onSubmit={handleSubmit}>
+    <div>
+      {editorOpen && <EditorDialog onClose={closeEditor} saving={saving} title={editingId ? 'Edit build' : 'Upload a build'}>
+      <form key={formKey} className="space-y-4 p-5 sm:p-7" onSubmit={handleSubmit}>
         <div>
+          <button aria-label="Close editor" className="float-right rounded-lg px-3 py-1 text-xl text-slate-400 hover:bg-white/10 hover:text-white" onClick={closeEditor} type="button">×</button>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ffd447]">Build management</p>
           <h2 className="mt-2 text-xl font-semibold text-white">{editingId ? 'Edit build' : 'Upload a build'}</h2>
           <p className="mt-1 text-sm text-slate-500">Link a complete Unity WebGL build to one game.</p>
         </div>
         {error && <Notice>{error}</Notice>}
-        {success && <Notice type="success">{success}</Notice>}
         {games.length === 0 && <Notice>Create a game in Game Management before uploading its build.</Notice>}
         <Field label="Game">
           <select className={inputClass} disabled={games.length === 0} onChange={(event) => setForm({ ...form, gameId: event.target.value })} required value={form.gameId}>
@@ -145,11 +169,18 @@ function BuildManager() {
           ))}
         </div>
         {editingId && <p className="text-xs text-slate-500">Leave a file empty to keep the currently uploaded file.</p>}
-        <FormActions editing={Boolean(editingId)} onCancel={resetForm} saving={saving} />
+        <div className="flex items-center gap-3 pt-1">
+          <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={saving} type="submit">{saving ? 'Saving…' : editingId ? 'Save changes' : 'Upload build'}</button>
+          <button className="rounded-xl px-4 py-2.5 text-sm text-slate-400 hover:text-white" disabled={saving} onClick={closeEditor} type="button">Cancel</button>
+        </div>
       </form>
+      </EditorDialog>}
 
       <section className="space-y-3">
+        <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174]" onClick={openCreateEditor} type="button">Upload build</button>
         <div><h2 className="text-xl font-semibold text-white">Build history</h2><p className="mt-1 text-sm text-slate-500">{builds.length} uploaded builds</p></div>
+        {error && !editorOpen && <Notice>{error}</Notice>}
+        {success && !editorOpen && <Notice type="success">{success}</Notice>}
         {loading ? <EmptyState>Loading builds…</EmptyState> : builds.length === 0 ? <EmptyState>No builds uploaded yet.</EmptyState> : builds.map((build) => {
           const game = games.find((item) => item._id === build.gameId)
           return (
@@ -159,6 +190,7 @@ function BuildManager() {
                 <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game?.title || 'Deleted game'}</h3><StatusBadge value={build.status} /></div>
                 <p className="mt-1 text-sm text-slate-400">Unity WebGL · 4 build files</p>
                 {build.description && <p className="mt-1 truncate text-xs text-slate-500">{build.description}</p>}
+                <p className="mt-2 text-xs text-slate-500">Created: {new Date(build.createdAt).toLocaleString()} · Last updated: {new Date(build.updatedAt).toLocaleString()}</p>
               </div>
               <div className="flex gap-2">
                 <button className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:border-[#ffd447]/30 hover:text-[#ffe58a]" onClick={() => editBuild(build)} type="button">Edit</button>
