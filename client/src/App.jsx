@@ -23,7 +23,7 @@ function App() {
   useEffect(() => {
     let active = true
 
-    if (isAdminPath) {
+    if (!isViewerPath) {
       getSession()
         .then((currentUser) => {
           if (active) setUser(currentUser)
@@ -66,7 +66,7 @@ function App() {
   }
 
   if (!isAdminPath) {
-    return <Home user={null} theme={theme} onThemeChange={handleThemeChange} />
+    return <Home user={null} adminReturn={user?.role === 'admin'} theme={theme} onThemeChange={handleThemeChange} />
   }
 
   if (checkingSession) {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createUser, deleteUser, getUsers, updateUser } from '../../services/content.js'
-import { EmptyState, Field, FormActions, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
+import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
+import EditorDialog from './EditorDialog.jsx'
 
 const emptyForm = { name: '', email: '', password: '', role: 'guest' }
 
@@ -8,10 +9,17 @@ function UserManager({ currentUser }) {
   const [users, setUsers] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [editingId, setEditingId] = useState(null)
+  const [editorOpen, setEditorOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+
+  useEffect(() => {
+    if (!success) return undefined
+    const timer = window.setTimeout(() => setSuccess(''), 5000)
+    return () => window.clearTimeout(timer)
+  }, [success])
 
   const loadUsers = useCallback(async () => {
     try {
@@ -45,12 +53,26 @@ function UserManager({ currentUser }) {
     setEditingId(null)
   }
 
+  function closeEditor() {
+    if (saving) return
+    setEditorOpen(false)
+    resetForm()
+    setError('')
+  }
+
+  function openCreateEditor() {
+    resetForm()
+    setError('')
+    setSuccess('')
+    setEditorOpen(true)
+  }
+
   function editUser(user) {
     setForm({ name: user.name, email: user.email, password: '', role: user.role })
     setEditingId(user.id)
     setError('')
     setSuccess('')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setEditorOpen(true)
   }
 
   async function handleSubmit(event) {
@@ -70,6 +92,7 @@ function UserManager({ currentUser }) {
       }
       resetForm()
       await loadUsers()
+      setEditorOpen(false)
     } catch (requestError) {
       setError(requestError.message)
     } finally {
@@ -92,15 +115,16 @@ function UserManager({ currentUser }) {
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(19rem,0.72fr)_minmax(0,1.28fr)]">
-      <form className={`${panelClass} h-fit space-y-4 xl:sticky xl:top-6`} onSubmit={handleSubmit}>
+    <div>
+      {editorOpen && <EditorDialog onClose={closeEditor} saving={saving} title={editingId ? 'Edit user' : 'Create user'}>
+      <form className="space-y-4 p-5 sm:p-7" onSubmit={handleSubmit}>
         <div>
+          <button aria-label="Close editor" className="float-right rounded-lg px-3 py-1 text-xl text-slate-400 hover:bg-white/10 hover:text-white" onClick={closeEditor} type="button">×</button>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ffd447]">Account editor</p>
           <h2 className="mt-2 text-xl font-semibold text-white">{editingId ? 'Edit user' : 'Create a user'}</h2>
           <p className="mt-1 text-sm text-slate-500">Manage administrator and guest records.</p>
         </div>
         {error && <Notice>{error}</Notice>}
-        {success && <Notice type="success">{success}</Notice>}
         <Field label="Name">
           <input className={inputClass} maxLength={80} onChange={(event) => setForm({ ...form, name: event.target.value })} required value={form.name} />
         </Field>
@@ -121,21 +145,28 @@ function UserManager({ currentUser }) {
             <option value="admin">Admin</option>
           </select>
         </Field>
-        <FormActions editing={Boolean(editingId)} onCancel={resetForm} saving={saving} />
+        <div className="flex items-center gap-3 pt-1">
+          <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={saving} type="submit">{saving ? 'Saving…' : editingId ? 'Save changes' : 'Create user'}</button>
+          <button className="rounded-xl px-4 py-2.5 text-sm text-slate-400 hover:text-white" disabled={saving} onClick={closeEditor} type="button">Cancel</button>
+        </div>
       </form>
+      </EditorDialog>}
 
       <section className="space-y-3">
+        <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174]" onClick={openCreateEditor} type="button">Create user</button>
         <div>
           <h2 className="text-xl font-semibold text-white">Users</h2>
           <p className="mt-1 text-sm text-slate-500">{users.length} registered accounts</p>
         </div>
+        {error && !editorOpen && <Notice>{error}</Notice>}
+        {success && !editorOpen && <Notice type="success">{success}</Notice>}
         {loading ? (
           <EmptyState>Loading users…</EmptyState>
         ) : users.length === 0 ? (
           <EmptyState>No user records found.</EmptyState>
         ) : users.map((user) => (
           <article key={user.id} className={`${panelClass} flex flex-col gap-4 sm:flex-row sm:items-center`}>
-            <div className="grid size-12 shrink-0 place-items-center rounded-full bg-violet-400/10 font-semibold text-violet-200">
+            <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#ffd447]/10 font-semibold text-[#ffe58a]">
               {user.name.slice(0, 1).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
@@ -145,6 +176,7 @@ function UserManager({ currentUser }) {
                 {user.id === currentUser.id && <span className="text-xs text-slate-500">You</span>}
               </div>
               <p className="mt-1 truncate text-sm text-slate-400">{user.email}</p>
+              <p className="mt-2 text-xs text-slate-500">Created: {new Date(user.createdAt).toLocaleString()} · Last updated: {new Date(user.updatedAt).toLocaleString()}</p>
             </div>
             <div className="flex gap-2">
               <button className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:border-[#ffd447]/30 hover:text-[#ffe58a]" onClick={() => editUser(user)} type="button">Edit</button>

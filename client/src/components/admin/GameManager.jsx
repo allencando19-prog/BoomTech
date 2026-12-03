@@ -1,18 +1,41 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createGame, deleteGame, getAdminGames, getBuilds, updateGame } from '../../services/content.js'
-import { EmptyState, Field, FormActions, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
+import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
+import { loadingFonts, loadingFontFamily } from '../../constants/loadingFonts.js'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', activeBuildId: '', status: 'draft' }
+const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#ffd447', emptyColor: '#333333', barWidth: 256, barHeight: 8, loadingText: '', loadingFont: 'Arial' }
+const slugify = (value) => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const relativeTime = (value) => {
+  const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000))
+  if (seconds < 60) return `${seconds} seconds ago`
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} minutes ago`
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} hours ago`
+  return `${Math.floor(seconds / 86400)} days ago`
+}
+const formattedTime = (value) => value ? new Date(value).toLocaleString() : 'Unknown'
 
 function GameManager() {
   const [games, setGames] = useState([])
   const [builds, setBuilds] = useState([])
   const [form, setForm] = useState(emptyForm)
+  const [assets, setAssets] = useState(emptyAssets)
+  const [files, setFiles] = useState({})
+  const [tab, setTab] = useState('details')
+  const [assetTab, setAssetTab] = useState('loading')
+  const [fileKey, setFileKey] = useState(0)
   const [editingId, setEditingId] = useState(null)
+  const [editorOpen, setEditorOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+
+  useEffect(() => {
+    if (!success) return undefined
+    const timer = window.setTimeout(() => setSuccess(''), 5000)
+    return () => window.clearTimeout(timer)
+  }, [success])
 
   const load = useCallback(async () => {
     try {
@@ -41,13 +64,41 @@ function GameManager() {
   }, [])
 
   const linkedBuilds = useMemo(
-    () => builds.filter((build) => build.gameId === editingId && build.status === 'ready'),
+    () => builds.filter((build) => build.gameId === editingId && build.status === 'ready').sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
     [builds, editingId],
   )
 
+  useEffect(() => {
+    if (!editorOpen) return undefined
+    function onKeyDown(event) {
+      if (event.key === 'Escape' && !saving) setEditorOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [editorOpen, saving])
+
   function resetForm() {
     setForm(emptyForm)
+    setAssets(emptyAssets)
+    setFiles({})
+    setFileKey((key) => key + 1)
+    setTab('details')
+    setAssetTab('loading')
     setEditingId(null)
+  }
+
+  function closeEditor() {
+    if (saving) return
+    setEditorOpen(false)
+    resetForm()
+    setError('')
+  }
+
+  function createGameEditor() {
+    resetForm()
+    setError('')
+    setSuccess('')
+    setEditorOpen(true)
   }
 
   function editGame(game) {
@@ -59,26 +110,48 @@ function GameManager() {
       status: game.status || 'draft',
     })
     setEditingId(game._id)
+    setAssets({ ...emptyAssets, ...game.assets })
+    setFiles({})
+    setFileKey((key) => key + 1)
+    setTab('details')
+    setAssetTab('loading')
     setError('')
     setSuccess('')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setEditorOpen(true)
   }
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (!slugify(form.title)) {
+      setTab('details')
+      setError('Enter a game title to generate its URL.')
+      return
+    }
+    if (!loadingFonts.includes(assets.loadingFont)) {
+      setTab('assets')
+      setAssetTab('loading')
+      setError('Choose a font from the list.')
+      return
+    }
     setSaving(true)
     setError('')
     setSuccess('')
     try {
+      const payload = new FormData()
+      Object.entries({ ...form, ...assets }).forEach(([field, value]) => payload.append(field, value ?? ''))
+      Object.entries(files).forEach(([field, file]) => { if (file) payload.append(field, file) })
       if (editingId) {
-        await updateGame(editingId, form)
+        await updateGame(editingId, payload)
         setSuccess('Game updated successfully.')
       } else {
-        await createGame({ ...form, status: 'draft', activeBuildId: '' })
+        payload.set('status', 'draft')
+        payload.set('activeBuildId', '')
+        await createGame(payload)
         setSuccess('Game created. Add its build files in Build Management next.')
       }
       resetForm()
       await load()
+      setEditorOpen(false)
     } catch (requestError) {
       setError(requestError.message)
     } finally {
@@ -101,18 +174,26 @@ function GameManager() {
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(19rem,0.72fr)_minmax(0,1.28fr)]">
-      <form className={`${panelClass} h-fit space-y-4 xl:sticky xl:top-6`} onSubmit={handleSubmit}>
+    <div>
+      {editorOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEditor() }}>
+      <div aria-label={editingId ? 'Edit game' : 'Create game'} aria-modal="true" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#18191e] shadow-2xl" role="dialog">
+      <form className="space-y-4 p-5 sm:p-7" noValidate onSubmit={handleSubmit}>
         <div>
+          <button aria-label="Close editor" className="float-right rounded-lg px-3 py-1 text-xl text-slate-400 hover:bg-white/10 hover:text-white" onClick={closeEditor} type="button">×</button>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ffd447]">Game editor</p>
           <h2 className="mt-2 text-xl font-semibold text-white">{editingId ? 'Edit game' : 'Add a game'}</h2>
           <p className="mt-1 text-sm text-slate-500">Create the game first, then upload and link a ready build.</p>
         </div>
         {error && <Notice>{error}</Notice>}
         {success && <Notice type="success">{success}</Notice>}
+        <div className="flex gap-2 border-b border-white/10 pb-3" role="tablist">
+          {['details', 'assets'].map((item) => <button key={item} aria-selected={tab === item} className={`rounded-lg px-4 py-2 text-sm capitalize ${tab === item ? 'bg-[#ffd447]/15 text-[#ffd447]' : 'text-slate-400'}`} onClick={() => setTab(item)} role="tab" type="button">{item}</button>)}
+        </div>
+        <div className={tab === 'details' ? 'space-y-4' : 'hidden'}>
         <Field label="Title">
           <input className={inputClass} maxLength={120} onChange={(event) => setForm({ ...form, title: event.target.value })} required value={form.title} />
         </Field>
+        <Field label="Slug (URL)"><input className={inputClass} readOnly value={editingId && games.find((game) => game._id === editingId)?.title === form.title ? games.find((game) => game._id === editingId)?.slug || slugify(form.title) : slugify(form.title)} /></Field>
         <Field label="Description">
           <textarea className={`${inputClass} min-h-24 resize-y`} maxLength={500} onChange={(event) => setForm({ ...form, description: event.target.value })} value={form.description} />
         </Field>
@@ -124,10 +205,10 @@ function GameManager() {
           </select>
         </Field>
         {editingId && (
-          <Field label="Active build">
+          <Field label="Build">
             <select className={inputClass} onChange={(event) => setForm({ ...form, activeBuildId: event.target.value })} value={form.activeBuildId}>
               <option value="">No build selected</option>
-              {linkedBuilds.map((build) => <option key={build._id} value={build._id}>Version {build.version}</option>)}
+              {linkedBuilds.map((build) => <option key={build._id} value={build._id}>{(build.description || `Build ${build.version}`).slice(0, 24)}{(build.description || '').length > 24 ? '...' : ''} - {relativeTime(build.createdAt)}</option>)}
             </select>
             <p className="mt-2 text-xs text-slate-500">Only ready builds linked to this game are shown.</p>
           </Field>
@@ -140,28 +221,61 @@ function GameManager() {
             </select>
           </Field>
         )}
-        <FormActions editing={Boolean(editingId)} onCancel={resetForm} saving={saving} />
+        </div>
+        <div className={tab === 'assets' ? 'space-y-4' : 'hidden'}>
+          <div className="flex gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="Asset categories">
+            <button aria-selected={assetTab === 'loading'} className={`rounded-lg px-4 py-2 text-sm ${assetTab === 'loading' ? 'bg-[#ffd447]/15 text-[#ffd447]' : 'text-slate-400'}`} onClick={() => setAssetTab('loading')} role="tab" type="button">Loading screen</button>
+            {form.viewerType !== 'basic' && <button aria-selected={assetTab === 'scripts'} className={`rounded-lg px-4 py-2 text-sm ${assetTab === 'scripts' ? 'bg-[#ffd447]/15 text-[#ffd447]' : 'text-slate-400'}`} onClick={() => setAssetTab('scripts')} role="tab" type="button">Scripts</button>}
+          </div>
+          <div className={assetTab === 'loading' || form.viewerType === 'basic' ? 'space-y-4' : 'hidden'}>
+          <Field label="Logo (loading screen)"><input key={`${fileKey}-logo`} accept=".png,.jpg,.jpeg,.webp" className={inputClass} onChange={(event) => setFiles({ ...files, logo: event.target.files[0] })} type="file" /></Field>
+          <Field label="Loading background color"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, backgroundColor: event.target.value })} type="color" value={assets.backgroundColor} /></Field>
+          <Field label="Vertical alignment"><select className={inputClass} onChange={(event) => setAssets({ ...assets, alignment: event.target.value })} value={assets.alignment}>{['top', 'center', 'bottom'].map((value) => <option key={value} value={value}>{value}</option>)}</select></Field>
+          {[['fillColor', 'Loading bar fill'], ['emptyColor', 'Loading bar empty']].map(([field, label]) => <Field key={field} label={label}><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="color" value={assets[field]} /></Field>)}
+          {[['barWidth', 'Loading bar width (px)'], ['barHeight', 'Loading bar height (px)']].map(([field, label]) => <Field key={field} label={label}><input className={inputClass} min={field === 'barWidth' ? 40 : 2} max={field === 'barWidth' ? 1000 : 100} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="number" value={assets[field]} /></Field>)}
+          <Field label="Text below loading bar (optional)"><input className={inputClass} maxLength={200} onChange={(event) => setAssets({ ...assets, loadingText: event.target.value })} value={assets.loadingText} /></Field>
+          <Field label="Loading text font">
+            <input className={inputClass} list="loading-font-choices" onChange={(event) => setAssets({ ...assets, loadingFont: event.target.value })} style={{ fontFamily: loadingFontFamily(assets.loadingFont) }} value={assets.loadingFont} />
+            <datalist id="loading-font-choices">{loadingFonts.map((font) => <option key={font} value={font} />)}</datalist>
+          </Field>
+          {assets.loadingText && <p className="rounded-xl border border-white/10 p-3 text-sm text-slate-300" style={{ fontFamily: loadingFontFamily(assets.loadingFont) }}>{assets.loadingText}</p>}
+          </div>
+          {form.viewerType !== 'basic' && <div className={assetTab === 'scripts' ? 'space-y-4' : 'hidden'}>
+            <p className="text-sm text-slate-400">{form.viewerType === 'image' ? 'Image Tracker' : 'World Tracker'} scripts</p>
+            {[['arCamera', 'AR Camera JavaScript'], ['tracker', `${form.viewerType === 'image' ? 'Image' : 'World'} Tracker JavaScript`], ['opencv', 'OpenCV JavaScript']].map(([field, label]) => <Field key={field} label={label}><input key={`${fileKey}-${field}`} accept=".js" className={inputClass} onChange={(event) => setFiles({ ...files, [field]: event.target.files[0] })} type="file" /></Field>)}
+          </div>}
+        </div>
+        <div className="flex items-center gap-3 pt-1">
+          <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={saving} type="submit">{saving ? 'Saving…' : editingId ? 'Save changes' : 'Create game'}</button>
+          <button className="rounded-xl px-4 py-2.5 text-sm text-slate-400 hover:text-white" disabled={saving} onClick={closeEditor} type="button">Cancel</button>
+        </div>
       </form>
+      </div>
+      </div>}
 
       <section className="space-y-3">
+        <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174]" onClick={createGameEditor} type="button">Create game</button>
         <div><h2 className="text-xl font-semibold text-white">Game library</h2><p className="mt-1 text-sm text-slate-500">{games.length} total games</p></div>
-        {loading ? <EmptyState>Loading games…</EmptyState> : games.length === 0 ? <EmptyState>No games yet.</EmptyState> : games.map((game) => {
+        {error && !editorOpen && <Notice>{error}</Notice>}
+        {success && !editorOpen && <Notice type="success">{success}</Notice>}
+        {loading ? <EmptyState>Loading games…</EmptyState> : games.length === 0 ? <EmptyState>No games yet.</EmptyState> : <div className="space-y-4">{games.map((game) => {
           const activeBuild = builds.find((build) => build._id === game.activeBuildId)
           return (
-            <article key={game._id} className={`${panelClass} flex flex-col gap-4 sm:flex-row sm:items-center`}>
+            <article key={game._id} className={`${panelClass} flex w-full flex-col gap-4 sm:flex-row sm:items-center`}>
               <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#ffd447]/10 text-lg font-bold text-[#ffe58a]">G</div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game.title}</h3><StatusBadge value={game.status} /></div>
                 <p className="mt-1 text-sm capitalize text-slate-400">{game.viewerType} viewer</p>
                 <p className="mt-1 text-xs text-slate-500">{activeBuild ? `Active build: ${activeBuild.version}` : 'No active build'}</p>
+                <p className="mt-2 text-xs text-slate-500">Created: {formattedTime(game.createdAt)} · Last updated: {formattedTime(game.updatedAt)}</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 sm:ml-auto">
                 <button className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:border-[#ffd447]/30 hover:text-[#ffe58a]" onClick={() => editGame(game)} type="button">Edit</button>
                 <button className="rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => handleDelete(game)} type="button">Delete</button>
               </div>
             </article>
           )
-        })}
+        })}</div>}
       </section>
     </div>
   )

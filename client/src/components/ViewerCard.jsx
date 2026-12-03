@@ -56,7 +56,7 @@ function ViewerIllustration({ type }) {
 function ViewerCard({ viewer, index }) {
   const type = viewer.viewerType || viewer.type || 'basic'
   const styles = cardStyles[type] || cardStyles.basic
-  const href = `/viewer/${viewer._id}`
+  const href = `/viewer/${viewer.slug || viewer._id}`
 
   const card = (
     <article className="viewer-card group relative aspect-square overflow-hidden rounded-[1.4rem] border border-white/15 bg-slate-950 text-white shadow-[0_12px_36px_-24px_rgba(0,0,0,0.65)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_20px_44px_-24px_rgba(0,0,0,0.8)]">

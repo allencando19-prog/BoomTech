@@ -39,11 +39,11 @@ export async function getAdminGames() {
 }
 
 export async function createGame(details) {
-  return (await request('/api/admin/games', json('POST', details))).game
+  return (await request('/api/admin/games', details instanceof FormData ? { method: 'POST', body: details } : json('POST', details))).game
 }
 
 export async function updateGame(id, details) {
-  return (await request(`/api/admin/games/${id}`, json('PATCH', details))).game
+  return (await request(`/api/admin/games/${id}`, details instanceof FormData ? { method: 'PATCH', body: details } : json('PATCH', details))).game
 }
 
 export function deleteGame(id) {
