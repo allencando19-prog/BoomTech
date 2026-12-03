@@ -25,7 +25,7 @@ async function seedAdmin() {
       role: "admin",
       passwordHash,
     },
-    { upsert: true, runValidators: true },
+    { upsert: true, runValidators: true, returnDocument: "after" },
   );
 
   console.log(`Admin account ready: ${admin.email}`);

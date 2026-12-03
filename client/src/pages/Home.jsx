@@ -1,63 +1,27 @@
+import { useEffect, useState } from 'react'
 import ScenePreview from '../components/ScenePreview.jsx'
 import ViewerSection from '../components/ViewerSection.jsx'
+import AdminSection from '../components/admin/AdminSection.jsx'
+import { getGames } from '../services/content.js'
 
-const viewerSections = [
+const viewerSectionConfig = [
   {
     id: 'basic-viewers',
+    type: 'basic',
     title: 'Basic Viewer',
     description: 'Explore standalone 3D scenes in your browser.',
-    viewers: [
-      {
-        title: 'Christmas Village 2025',
-        type: 'basic',
-      },
-      {
-        title: 'Object Explorer',
-        type: 'basic',
-      },
-      {
-        title: 'Product Showcase',
-        type: 'basic',
-      },
-    ],
   },
   {
     id: 'image-target-viewers',
+    type: 'image',
     title: 'Image Target Viewers',
     description: 'Bring digital content to life with image-based tracking.',
-    viewers: [
-      {
-        title: 'Poster Target',
-        type: 'image',
-      },
-      {
-        title: 'Product Marker',
-        type: 'image',
-      },
-      {
-        title: 'Image Target Demo',
-        type: 'image',
-      },
-    ],
   },
   {
     id: 'world-tracker-viewers',
+    type: 'world',
     title: 'World Tracker Viewers',
     description: 'Place and explore content in your physical environment.',
-    viewers: [
-      {
-        title: 'Tabletop World',
-        type: 'world',
-      },
-      {
-        title: 'Room Explorer',
-        type: 'world',
-      },
-      {
-        title: 'Surface Placement',
-        type: 'world',
-      },
-    ],
   },
 ]
 
@@ -69,6 +33,7 @@ const adminNavItems = [
 ]
 
 const adminSectionTitles = {
+  dashboard: 'Dashboard',
   'game-management': 'Game Management',
   'build-management': 'Build Management',
   'user-management': 'User Management',
@@ -87,7 +52,27 @@ function AdminIcon({ section }) {
 
 function Home({ adminSection = 'dashboard', onSignOut, onThemeChange, signOutError, theme, user }) {
   const isAdmin = user?.role === 'admin'
-  const sectionTitle = adminSectionTitles[adminSection]
+  const sectionTitle = adminSectionTitles[adminSection] || 'Dashboard'
+  const [games, setGames] = useState([])
+  const [loadingGames, setLoadingGames] = useState(!isAdmin)
+  const [gameError, setGameError] = useState('')
+
+  useEffect(() => {
+    if (isAdmin) return undefined
+    let active = true
+    getGames()
+      .then((items) => { if (active) setGames(items) })
+      .catch((error) => { if (active) setGameError(error.message) })
+      .finally(() => { if (active) setLoadingGames(false) })
+    return () => { active = false }
+  }, [isAdmin])
+
+  const viewerSections = viewerSectionConfig
+    .map((section) => ({
+      ...section,
+      viewers: games.filter((game) => game.viewerType === section.type),
+    }))
+    .filter((section) => section.viewers.length > 0)
 
   return (
     <main data-theme={theme} className="dashboard-page flex min-h-screen flex-col bg-[#111216] text-slate-100 lg:flex-row">
@@ -171,44 +156,57 @@ function Home({ adminSection = 'dashboard', onSignOut, onThemeChange, signOutErr
           </p>
         )}
 
-        {isAdmin && sectionTitle ? (
-          <section className="py-12 sm:py-16">
-            <h1 className="text-4xl font-semibold tracking-[-0.045em] text-white sm:text-5xl">{sectionTitle}</h1>
-          </section>
-        ) : <>
-        <section className="py-12 sm:py-16">
-          <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)] lg:items-center">
-            <div>
-              <h1 className="text-4xl font-semibold tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">
-                Explore
-                <span className="text-[#ffd447]"> our collections.</span>
-              </h1>
-              <p className="mt-5 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
-                Browse immersive demos, from standalone 3D scenes to image-target and world-tracked experiences.
-              </p>
-              <div className="mt-6 flex gap-2">
-                <span className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-300">
-                  <strong className="mr-1.5 text-white">03</strong> viewer types
-                </span>
-                <span className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-300">
-                  <strong className="mr-1.5 text-white">09</strong> demos
-                </span>
-              </div>
+        {isAdmin ? (
+          <section className="py-10 sm:py-12">
+            <div className="mb-8">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ffd447]">Administration</p>
+              <h1 className="mt-2 text-4xl font-semibold tracking-[-0.045em] text-white sm:text-5xl">{sectionTitle}</h1>
+              <p className="mt-3 text-slate-400">Manage BoomTech content, deployments, and user access.</p>
             </div>
-            <ScenePreview />
-          </div>
-        </section>
+            <AdminSection section={adminSection} user={user} />
+          </section>
+        ) : (
+          <>
+            <section className="py-12 sm:py-16">
+              <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)] lg:items-center">
+                <div>
+                  <h1 className="text-4xl font-semibold tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">
+                    Explore
+                    <span className="text-[#ffd447]"> our collections.</span>
+                  </h1>
+                  <p className="mt-5 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
+                    Browse immersive demos, from standalone 3D scenes to image-target and world-tracked experiences.
+                  </p>
+                  <div className="mt-6 flex gap-2">
+                    <span className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-300">
+                      <strong className="mr-1.5 text-white">{String(viewerSections.length).padStart(2, '0')}</strong> viewer types
+                    </span>
+                    <span className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-300">
+                      <strong className="mr-1.5 text-white">{String(games.length).padStart(2, '0')}</strong> games
+                    </span>
+                  </div>
+                </div>
+                <ScenePreview />
+              </div>
+            </section>
 
-        <div className="space-y-12 sm:space-y-14">
-          {viewerSections.map((section) => (
-            <ViewerSection key={section.id} {...section} />
-          ))}
-        </div>
+            {gameError && <p className="mb-8 rounded-xl border border-rose-400/20 bg-rose-400/[0.07] px-4 py-3 text-sm text-rose-200">{gameError}</p>}
+            {loadingGames ? (
+              <div className="rounded-2xl border border-dashed border-white/10 px-5 py-16 text-center text-slate-500">Loading collections…</div>
+            ) : viewerSections.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-white/10 px-5 py-16 text-center">
+                <h2 className="text-xl font-semibold text-white">No published games yet</h2>
+                <p className="mt-2 text-sm text-slate-500">New experiences will appear here when they are published.</p>
+              </div>
+            ) : (
+              <div className="space-y-12 sm:space-y-14">
+                {viewerSections.map((section) => <ViewerSection key={section.id} {...section} />)}
+              </div>
+            )}
 
-        <footer className="mt-16 border-t border-white/10 pt-5 text-xs text-slate-500">
-          BoomTech Scene
-        </footer>
-        </>}
+            <footer className="mt-16 border-t border-white/10 pt-5 text-xs text-slate-500">BoomTech Scene</footer>
+          </>
+        )}
       </div>
     </main>
   )

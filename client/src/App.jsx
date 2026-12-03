@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import Auth from './pages/Auth.jsx'
 import Home from './pages/Home.jsx'
+import Viewer from './pages/Viewer.jsx'
 import { getSession, signOut } from './services/auth.js'
 
 const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
 const isAdminPath = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/')
+const isViewerPath = normalizedPath.startsWith('/viewer/')
+const viewerId = isViewerPath ? normalizedPath.split('/')[2] : ''
 const adminPathParts = normalizedPath.split('/').slice(2)
 const adminSection = adminPathParts[0] || 'dashboard'
 
@@ -56,6 +59,10 @@ function App() {
     } catch (error) {
       setSignOutError(error.message)
     }
+  }
+
+  if (isViewerPath) {
+    return <Viewer gameId={viewerId} theme={theme} />
   }
 
   if (!isAdminPath) {

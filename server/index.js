@@ -4,6 +4,12 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const authRoutes = require("./routes/auth");
+const gameRoutes = require("./routes/games");
+const adminGameRoutes = require("./routes/adminGames");
+const adminBuildRoutes = require("./routes/adminBuilds");
+const adminUserRoutes = require("./routes/adminUsers");
+const { uploadDirectory } = require("./config/uploads");
+const requireAdmin = require("./middleware/requireAdmin");
 
 const app = express();
 app.use(
@@ -17,6 +23,11 @@ app.use(cookieParser());
 
 app.get("/", (req, res) => res.send("API running"));
 app.use("/api/auth", authRoutes);
+app.use("/api/games", gameRoutes);
+app.use("/api/uploads", express.static(uploadDirectory));
+app.use("/api/admin/games", requireAdmin, adminGameRoutes);
+app.use("/api/admin/builds", requireAdmin, adminBuildRoutes);
+app.use("/api/admin/users", requireAdmin, adminUserRoutes);
 
 if (!process.env.MONGODB_URI) {
   throw new Error("MONGODB_URI must be set in the server environment.");

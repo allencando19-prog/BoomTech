@@ -54,14 +54,16 @@ function ViewerIllustration({ type }) {
 }
 
 function ViewerCard({ viewer, index }) {
-  const styles = cardStyles[viewer.type]
+  const type = viewer.viewerType || viewer.type || 'basic'
+  const styles = cardStyles[type] || cardStyles.basic
+  const href = `/viewer/${viewer._id}`
 
-  return (
+  const card = (
     <article className="viewer-card group relative aspect-square overflow-hidden rounded-[1.4rem] border border-white/15 bg-slate-950 text-white shadow-[0_12px_36px_-24px_rgba(0,0,0,0.65)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_20px_44px_-24px_rgba(0,0,0,0.8)]">
       <div className={`absolute inset-0 bg-gradient-to-br ${styles.background}`}>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(255,255,255,0.16),transparent_52%)] transition-transform duration-500 group-hover:scale-105" />
         <div className={`absolute inset-0 ${styles.accent} transition-transform duration-500 group-hover:scale-105`}>
-          <ViewerIllustration type={viewer.type} />
+          <ViewerIllustration type={type} />
         </div>
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-slate-950/15" />
@@ -73,6 +75,8 @@ function ViewerCard({ viewer, index }) {
       </span>
     </article>
   )
+
+  return <a aria-label={`Open ${viewer.title}`} href={href}>{card}</a>
 }
 
 export default ViewerCard

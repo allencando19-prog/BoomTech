@@ -31,9 +31,10 @@ module.exports = {
       ref: process.env.DEPLOY_REF || "origin/main",
       repo: "git@github-scene:allencando19-prog/BoomTech.git",
       path: appBase,
-      "post-setup": `mkdir -p ${appBase}/shared`,
+      "post-setup": `mkdir -p ${appBase}/shared/uploads`,
       "post-deploy": [
         `test -f ${appBase}/shared/.env`,
+        `mkdir -p ${appBase}/shared/uploads`,
         `ln -sfn ${appBase}/shared/.env ${appBase}/.env`,
         `ln -sfn ${appBase}/shared/.env ${appBase}/current/server/.env`,
         `cd ${appBase}/current/server && npm ci --omit=dev && npm run --if-present migrate`,

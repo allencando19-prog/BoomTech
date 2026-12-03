@@ -1,0 +1,9 @@
+const { removeStoredFile } = require("../config/uploads");
+
+const fileFields = ["dataUrl", "wasmUrl", "frameworkUrl", "loaderUrl"];
+
+function removeBuildFiles(build) {
+  for (const field of fileFields) removeStoredFile(build[field]);
+}
+
+module.exports = { fileFields, removeBuildFiles };
