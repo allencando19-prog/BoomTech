@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createGame, deleteGame, getAdminGames, getBuilds, updateGame } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
-import { loadingFonts, loadingFontFamily } from '../../constants/loadingFonts.js'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', activeBuildId: '', status: 'draft' }
-const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#ffd447', emptyColor: '#333333', barWidth: 256, barHeight: 8, loadingText: '', loadingFont: 'Arial' }
+const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#ffd447', emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '' }
 const slugify = (value) => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const relativeTime = (value) => {
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000))
@@ -110,7 +109,7 @@ function GameManager() {
       status: game.status || 'draft',
     })
     setEditingId(game._id)
-    setAssets({ ...emptyAssets, ...game.assets })
+    setAssets(Object.fromEntries(Object.keys(emptyAssets).map((key) => [key, key === 'barRadius' ? Math.min(Number(game.assets?.barRadius ?? 4), 50) : game.assets?.[key] ?? emptyAssets[key]])))
     setFiles({})
     setFileKey((key) => key + 1)
     setTab('details')
@@ -125,12 +124,6 @@ function GameManager() {
     if (!slugify(form.title)) {
       setTab('details')
       setError('Enter a game title to generate its URL.')
-      return
-    }
-    if (!loadingFonts.includes(assets.loadingFont)) {
-      setTab('assets')
-      setAssetTab('loading')
-      setError('Choose a font from the list.')
       return
     }
     setSaving(true)
@@ -193,7 +186,7 @@ function GameManager() {
         <Field label="Title">
           <input className={inputClass} maxLength={120} onChange={(event) => setForm({ ...form, title: event.target.value })} required value={form.title} />
         </Field>
-        <Field label="Slug (URL)"><input className={inputClass} readOnly value={editingId && games.find((game) => game._id === editingId)?.title === form.title ? games.find((game) => game._id === editingId)?.slug || slugify(form.title) : slugify(form.title)} /></Field>
+        <Field label="Slug"><input className={inputClass} readOnly value={editingId && games.find((game) => game._id === editingId)?.title === form.title ? games.find((game) => game._id === editingId)?.slug || slugify(form.title) : slugify(form.title)} /></Field>
         <Field label="Description">
           <textarea className={`${inputClass} min-h-24 resize-y`} maxLength={500} onChange={(event) => setForm({ ...form, description: event.target.value })} value={form.description} />
         </Field>
@@ -233,12 +226,9 @@ function GameManager() {
           <Field label="Vertical alignment"><select className={inputClass} onChange={(event) => setAssets({ ...assets, alignment: event.target.value })} value={assets.alignment}>{['top', 'center', 'bottom'].map((value) => <option key={value} value={value}>{value}</option>)}</select></Field>
           {[['fillColor', 'Loading bar fill'], ['emptyColor', 'Loading bar empty']].map(([field, label]) => <Field key={field} label={label}><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="color" value={assets[field]} /></Field>)}
           {[['barWidth', 'Loading bar width (px)'], ['barHeight', 'Loading bar height (px)']].map(([field, label]) => <Field key={field} label={label}><input className={inputClass} min={field === 'barWidth' ? 40 : 2} max={field === 'barWidth' ? 1000 : 100} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="number" value={assets[field]} /></Field>)}
+          <Field label="Loading bar border radius (px)"><input className={inputClass} min={0} max={50} onChange={(event) => setAssets({ ...assets, barRadius: event.target.value })} type="number" value={assets.barRadius} /></Field>
           <Field label="Text below loading bar (optional)"><input className={inputClass} maxLength={200} onChange={(event) => setAssets({ ...assets, loadingText: event.target.value })} value={assets.loadingText} /></Field>
-          <Field label="Loading text font">
-            <input className={inputClass} list="loading-font-choices" onChange={(event) => setAssets({ ...assets, loadingFont: event.target.value })} style={{ fontFamily: loadingFontFamily(assets.loadingFont) }} value={assets.loadingFont} />
-            <datalist id="loading-font-choices">{loadingFonts.map((font) => <option key={font} value={font} />)}</datalist>
-          </Field>
-          {assets.loadingText && <p className="rounded-xl border border-white/10 p-3 text-sm text-slate-300" style={{ fontFamily: loadingFontFamily(assets.loadingFont) }}>{assets.loadingText}</p>}
+          {assets.loadingText && <p className="rounded-xl border border-white/10 p-3 text-sm text-slate-300">{assets.loadingText}</p>}
           </div>
           {form.viewerType !== 'basic' && <div className={assetTab === 'scripts' ? 'space-y-4' : 'hidden'}>
             <p className="text-sm text-slate-400">{form.viewerType === 'image' ? 'Image Tracker' : 'World Tracker'} scripts</p>
