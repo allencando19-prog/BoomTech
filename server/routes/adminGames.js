@@ -9,7 +9,7 @@ const { uploadUrl, removeStoredFile } = require("../config/uploads");
 const router = express.Router();
 const allowedFields = ["title", "description", "viewerType", "activeBuildId", "status"];
 const assetFiles = { logo: "logoUrl", arCamera: "arCameraUrl", tracker: "trackerUrl", opencv: "opencvUrl" };
-const assetFields = ["backgroundColor", "alignment", "fillColor", "emptyColor", "barWidth", "barHeight", "loadingText", "loadingFont"];
+const assetFields = ["backgroundColor", "alignment", "fillColor", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText"];
 const hexColor = /^#[0-9a-fA-F]{6}$/;
 const slugify = (title) => title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 

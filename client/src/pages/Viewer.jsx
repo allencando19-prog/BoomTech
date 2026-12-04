@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { getGame, resolveAssetUrl } from '../services/content.js'
-import { loadingFontFamily } from '../constants/loadingFonts.js'
 
 function UnityPlayer({ build, game }) {
   const canvasRef = useRef(null)
@@ -57,8 +56,8 @@ function UnityPlayer({ build, game }) {
           <div className="text-center">
             {assets.logoUrl && <img alt={game.title} className="mx-auto mb-5 max-h-28 max-w-64 object-contain" src={resolveAssetUrl(assets.logoUrl)} />}
             <p className="text-sm text-slate-300">Loading game… {Math.round(progress * 100)}%</p>
-            <div className="mx-auto mt-3 overflow-hidden rounded-full" style={{ width: Math.min(Number(assets.barWidth) || 256, 1000), maxWidth: '85vw', height: Number(assets.barHeight) || 8, backgroundColor: assets.emptyColor || '#333333' }}><div className="h-full transition-[width]" style={{ width: `${progress * 100}%`, backgroundColor: assets.fillColor || '#ffd447' }} /></div>
-            {assets.loadingText && <p className="mt-3 text-sm text-slate-300" style={{ fontFamily: loadingFontFamily(assets.loadingFont) }}>{assets.loadingText}</p>}
+            <div className="mx-auto mt-3 overflow-hidden" style={{ width: Math.min(Number(assets.barWidth) || 256, 1000), maxWidth: '85vw', height: Number(assets.barHeight) || 8, borderRadius: `${Math.min(Number(assets.barRadius ?? 4), 50)}px`, backgroundColor: assets.emptyColor || '#333333' }}><div className="h-full transition-[width]" style={{ width: `${progress * 100}%`, backgroundColor: assets.fillColor || '#ffd447' }} /></div>
+            {assets.loadingText && <p className="mt-3 text-sm text-slate-300">{assets.loadingText}</p>}
           </div>
         </div>
       )}
