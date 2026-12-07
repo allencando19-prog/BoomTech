@@ -116,11 +116,11 @@ function UserManager({ currentUser }) {
   }
 
   return (
-    <div>
+    <div className="user-management">
       {editorOpen && <EditorDialog onClose={closeEditor} saving={saving} title={editingId ? 'Edit user' : 'Create user'}>
       <form className="space-y-4 p-5 sm:p-7" onSubmit={handleSubmit}>
         <div>
-          <button aria-label="Close editor" className="float-right rounded-lg px-3 py-1 text-xl text-slate-400 hover:bg-white/10 hover:text-white" onClick={closeEditor} type="button">×</button>
+          <button aria-label="Close editor" className="dismiss-action-button float-right rounded-lg px-3 py-1 text-xl text-slate-400 hover:bg-white/10 hover:text-white" onClick={closeEditor} type="button">×</button>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ffd447]">Account editor</p>
           <h2 className="mt-2 text-xl font-semibold text-white">{editingId ? 'Edit user' : 'Create a user'}</h2>
           <p className="mt-1 text-sm text-slate-500">Manage administrator and guest records.</p>
@@ -140,7 +140,7 @@ function UserManager({ currentUser }) {
         </Field>
         <div className="flex items-center gap-3 pt-1">
           <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={saving} type="submit">{saving ? 'Saving…' : editingId ? 'Save changes' : 'Create user'}</button>
-          <button className="rounded-xl px-4 py-2.5 text-sm text-slate-400 hover:text-white" disabled={saving} onClick={closeEditor} type="button">Cancel</button>
+          <button className="dismiss-action-button rounded-xl px-4 py-2.5 text-sm text-slate-400 hover:text-white" disabled={saving} onClick={closeEditor} type="button">Cancel</button>
         </div>
       </form>
       </EditorDialog>}
@@ -172,9 +172,9 @@ function UserManager({ currentUser }) {
               <p className="mt-2 text-xs text-slate-500">Created: {new Date(user.createdAt).toLocaleString()} · Last updated: {new Date(user.updatedAt).toLocaleString()}</p>
             </div>
             <div className="flex gap-2">
-              <button className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:border-[#ffd447]/30 hover:text-[#ffe58a]" onClick={() => editUser(user)} type="button">Edit</button>
+              <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => editUser(user)} type="button">Edit</button>
               {user.id !== currentUser.id && (
-                <button className="rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => handleDelete(user)} type="button">Delete</button>
+                <button className="delete-action-button rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => handleDelete(user)} type="button">Delete</button>
               )}
             </div>
           </article>

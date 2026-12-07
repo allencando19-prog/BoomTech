@@ -14,7 +14,7 @@ const adminSection = adminPathParts[0] || 'dashboard'
 function App() {
   const [theme, setTheme] = useState(() => {
     const savedTheme = window.localStorage.getItem('boomtech-theme')
-    return savedTheme === 'light' ? 'light' : 'dark'
+    return savedTheme === 'dark' ? 'dark' : 'light'
   })
   const [user, setUser] = useState(null)
   const [checkingSession, setCheckingSession] = useState(isAdminPath)

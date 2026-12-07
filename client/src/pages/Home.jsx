@@ -123,7 +123,7 @@ function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onTh
             <button
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
               aria-pressed={theme === 'light'}
-              className="theme-toggle grid size-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
+              className="header-action-button theme-toggle grid size-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
               onClick={onThemeChange}
               title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
               type="button"
@@ -144,7 +144,7 @@ function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onTh
                 Hi, {user.name || user.email}
               </span>
               <button
-                className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
+                className="header-action-button rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
                 onClick={onSignOut}
                 type="button"
               >
