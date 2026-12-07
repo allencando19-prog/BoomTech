@@ -12,6 +12,7 @@ const uploadFields = {
   wasmFile: "wasmUrl",
   frameworkFile: "frameworkUrl",
   loaderFile: "loaderUrl",
+  brFile: "brUrl",
 };
 
 function uploadedData(req) {
@@ -52,7 +53,7 @@ router.post("/", buildUpload, async (req, res) => {
     removeUploads(files);
     return res.status(400).json({ message: "Select a valid game." });
   }
-  if (!data.version || fileFields.some((field) => !files[field])) {
+  if (!data.version || ["dataUrl", "wasmUrl", "frameworkUrl", "loaderUrl"].some((field) => !files[field])) {
     removeUploads(files);
     return res.status(400).json({ message: "Version and all four Unity build files are required." });
   }

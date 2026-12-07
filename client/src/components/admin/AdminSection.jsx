@@ -1,11 +1,13 @@
 import AdminDashboard from './AdminDashboard.jsx'
 import BuildManager from './BuildManager.jsx'
 import GameManager from './GameManager.jsx'
+import PlayManager from './PlayManager.jsx'
 import UserManager from './UserManager.jsx'
 
 function AdminSection({ section, user }) {
   if (section === 'game-management') return <GameManager />
   if (section === 'build-management') return <BuildManager />
+  if (section === 'play-management') return <PlayManager />
   if (section === 'user-management') return <UserManager currentUser={user} />
   return <AdminDashboard />
 }

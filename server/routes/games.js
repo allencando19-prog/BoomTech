@@ -2,6 +2,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Game = require("../models/Game");
 const Build = require("../models/Build");
+const Play = require("../models/Play");
 
 const router = express.Router();
 
@@ -40,6 +41,23 @@ router.get("/:id", async (req, res) => {
   } catch (error) {
     console.error("Game lookup failed:", error);
     return res.status(500).json({ message: "Unable to load this game right now." });
+  }
+});
+
+router.post("/:id/plays", async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(404).json({ message: "Game not found." });
+  }
+  try {
+    const game = await Game.findOne({ _id: req.params.id, status: "published", activeBuildId: { $ne: null } });
+    if (!game) return res.status(404).json({ message: "Game not found." });
+    const build = await Build.findOne({ _id: game.activeBuildId, gameId: game._id, status: "ready" });
+    if (!build) return res.status(404).json({ message: "This game has no ready build." });
+    await Play.create({ gameId: game._id, buildId: build._id, gameTitle: game.title });
+    return res.status(201).json({ message: "Play recorded." });
+  } catch (error) {
+    console.error("Play recording failed:", error);
+    return res.status(500).json({ message: "Unable to record this play right now." });
   }
 });
 

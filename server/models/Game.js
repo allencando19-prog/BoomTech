@@ -1,7 +1,9 @@
 const mongoose = require("mongoose");
+const { randomUUID } = require("node:crypto");
 
 const gameSchema = new mongoose.Schema(
   {
+    uuid: { type: String, default: randomUUID, unique: true, sparse: true },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     slug: { type: String, required: true, unique: true, sparse: true, lowercase: true, trim: true },
     description: { type: String, trim: true, maxlength: 500, default: "" },
