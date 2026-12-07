@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createGame, deleteGame, getAdminGames, getBuilds, updateGame } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
+import ManagementSelect from './ManagementSelect.jsx'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', activeBuildId: '', status: 'draft' }
 const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#ffd447', emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '' }
@@ -191,27 +192,17 @@ function GameManager() {
           <textarea className={`${inputClass} min-h-24 resize-y`} maxLength={500} onChange={(event) => setForm({ ...form, description: event.target.value })} value={form.description} />
         </Field>
         <Field label="Viewer category">
-          <select className={inputClass} onChange={(event) => setForm({ ...form, viewerType: event.target.value })} value={form.viewerType}>
-            <option value="basic">Basic viewer</option>
-            <option value="image">Image target</option>
-            <option value="world">World tracker</option>
-          </select>
+          <ManagementSelect onChange={(viewerType) => setForm({ ...form, viewerType })} options={[{ value: 'basic', label: 'Basic viewer' }, { value: 'image', label: 'Image target' }, { value: 'world', label: 'World tracker' }]} value={form.viewerType} />
         </Field>
         {editingId && (
           <Field label="Build">
-            <select className={inputClass} onChange={(event) => setForm({ ...form, activeBuildId: event.target.value })} value={form.activeBuildId}>
-              <option value="">No build selected</option>
-              {linkedBuilds.map((build) => <option key={build._id} value={build._id}>{(build.description || `Build ${build.version}`).slice(0, 24)}{(build.description || '').length > 24 ? '...' : ''} - {relativeTime(build.createdAt)}</option>)}
-            </select>
+            <ManagementSelect onChange={(activeBuildId) => setForm({ ...form, activeBuildId })} options={[{ value: '', label: 'No build selected' }, ...linkedBuilds.map((build) => ({ value: build._id, label: `${(build.description || `Build ${build.version}`).slice(0, 24)}${(build.description || '').length > 24 ? '...' : ''} - ${relativeTime(build.createdAt)}` }))]} value={form.activeBuildId} />
             <p className="mt-2 text-xs text-slate-500">Only ready builds linked to this game are shown.</p>
           </Field>
         )}
         {editingId && (
           <Field label="Status">
-            <select className={inputClass} onChange={(event) => setForm({ ...form, status: event.target.value })} value={form.status}>
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-            </select>
+            <ManagementSelect onChange={(status) => setForm({ ...form, status })} options={[{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }]} value={form.status} />
           </Field>
         )}
         </div>
@@ -223,7 +214,7 @@ function GameManager() {
           <div className={assetTab === 'loading' || form.viewerType === 'basic' ? 'space-y-4' : 'hidden'}>
           <Field label="Logo (loading screen)"><input key={`${fileKey}-logo`} accept=".png,.jpg,.jpeg,.webp" className={inputClass} onChange={(event) => setFiles({ ...files, logo: event.target.files[0] })} type="file" /></Field>
           <Field label="Loading background color"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, backgroundColor: event.target.value })} type="color" value={assets.backgroundColor} /></Field>
-          <Field label="Vertical alignment"><select className={inputClass} onChange={(event) => setAssets({ ...assets, alignment: event.target.value })} value={assets.alignment}>{['top', 'center', 'bottom'].map((value) => <option key={value} value={value}>{value}</option>)}</select></Field>
+          <Field label="Vertical alignment"><ManagementSelect onChange={(alignment) => setAssets({ ...assets, alignment })} options={['top', 'center', 'bottom'].map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} value={assets.alignment} /></Field>
           {[['fillColor', 'Loading bar fill'], ['emptyColor', 'Loading bar empty']].map(([field, label]) => <Field key={field} label={label}><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="color" value={assets[field]} /></Field>)}
           {[['barWidth', 'Loading bar width (px)'], ['barHeight', 'Loading bar height (px)']].map(([field, label]) => <Field key={field} label={label}><input className={inputClass} min={field === 'barWidth' ? 40 : 2} max={field === 'barWidth' ? 1000 : 100} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="number" value={assets[field]} /></Field>)}
           <Field label="Loading bar border radius (px)"><input className={inputClass} min={0} max={50} onChange={(event) => setAssets({ ...assets, barRadius: event.target.value })} type="number" value={assets.barRadius} /></Field>

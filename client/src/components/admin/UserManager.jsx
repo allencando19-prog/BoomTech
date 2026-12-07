@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createUser, deleteUser, getUsers, updateUser } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
 import EditorDialog from './EditorDialog.jsx'
+import ManagementSelect from './ManagementSelect.jsx'
 
 const emptyForm = { name: '', email: '', password: '', role: 'guest' }
 
@@ -135,15 +136,7 @@ function UserManager({ currentUser }) {
           <input className={inputClass} minLength={8} onChange={(event) => setForm({ ...form, password: event.target.value })} required={!editingId} type="password" value={form.password} />
         </Field>
         <Field label="Role">
-          <select
-            className={inputClass}
-            disabled={editingId === currentUser.id}
-            onChange={(event) => setForm({ ...form, role: event.target.value })}
-            value={form.role}
-          >
-            <option value="guest">Guest</option>
-            <option value="admin">Admin</option>
-          </select>
+          <ManagementSelect disabled={editingId === currentUser.id} onChange={(role) => setForm({ ...form, role })} options={[{ value: 'guest', label: 'Guest' }, { value: 'admin', label: 'Admin' }]} value={form.role} />
         </Field>
         <div className="flex items-center gap-3 pt-1">
           <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={saving} type="submit">{saving ? 'Saving…' : editingId ? 'Save changes' : 'Create user'}</button>

@@ -1,15 +1,58 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createBuild, deleteBuild, getAdminGames, getBuilds, updateBuild } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
 import EditorDialog from './EditorDialog.jsx'
+import ManagementSelect from './ManagementSelect.jsx'
 
 const emptyForm = { gameId: '', version: '', description: '', status: 'draft' }
 const fileInputs = [
-  ['dataFile', '.data file', '.data'],
-  ['wasmFile', '.wasm file', '.wasm'],
-  ['frameworkFile', '.framework.js file', '.framework.js'],
-  ['loaderFile', '.loader.js file', '.loader.js'],
+  ['dataFile', '.data'],
+  ['wasmFile', '.wasm'],
+  ['frameworkFile', '.framework.js'],
+  ['loaderFile', '.loader.js'],
 ]
+
+function BuildFilePicker({ extension, file, onChange, onError, optional }) {
+  const inputRef = useRef(null)
+
+  function selectFile(selected) {
+    if (!selected) return
+    const name = selected.name.toLowerCase()
+    if (!name.endsWith(extension) && !name.endsWith(`${extension}.br`)) {
+      onError(`Select a ${extension} or ${extension}.br file.`)
+      return
+    }
+    onError('')
+    onChange(selected)
+  }
+
+  async function openPicker() {
+    if (!window.showOpenFilePicker) {
+      inputRef.current?.click()
+      return
+    }
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        types: [
+          { description: `${extension.slice(1).toUpperCase()} File`, accept: { 'application/octet-stream': [extension] } },
+          { description: 'BR File', accept: { 'application/octet-stream': ['.br'] } },
+        ],
+      })
+      selectFile(await handle.getFile())
+    } catch (pickerError) {
+      if (pickerError.name !== 'AbortError') inputRef.current?.click()
+    }
+  }
+
+  return <div>
+    <p className="text-sm font-medium text-slate-300">{extension} file{optional ? ' (optional)' : ''}</p>
+    <div className="mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-sm text-white">
+      <button className="shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-xs hover:border-[#ffd447]/40 hover:text-[#ffe58a]" onClick={openPicker} type="button">Choose file</button>
+      <span className="min-w-0 truncate text-slate-400">{file?.name || 'No file chosen'}</span>
+    </div>
+    <input accept={`${extension},.br`} hidden onChange={(event) => selectFile(event.target.files[0])} ref={inputRef} tabIndex={-1} type="file" />
+  </div>
+}
 
 function BuildManager() {
   const [builds, setBuilds] = useState([])
@@ -89,6 +132,10 @@ function BuildManager() {
 
   async function handleSubmit(event) {
     event.preventDefault()
+    if (!editingId && fileInputs.some(([field]) => !files[field])) {
+      setError('Select all four Unity build files before uploading.')
+      return
+    }
     setSaving(true)
     setError('')
     setSuccess('')
@@ -141,31 +188,22 @@ function BuildManager() {
         {error && <Notice>{error}</Notice>}
         {games.length === 0 && <Notice>Create a game in Game Management before uploading its build.</Notice>}
         <Field label="Game">
-          <select className={inputClass} disabled={games.length === 0} onChange={(event) => setForm({ ...form, gameId: event.target.value })} required value={form.gameId}>
-            <option value="">Select a game</option>
-            {games.map((game) => <option key={game._id} value={game._id}>{game.title}</option>)}
-          </select>
+          <ManagementSelect disabled={games.length === 0} onChange={(gameId) => setForm({ ...form, gameId })} options={[{ value: '', label: 'Select a game' }, ...games.map((game) => ({ value: game._id, label: game.title }))]} value={form.gameId} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Version">
             <input className={inputClass} maxLength={40} onChange={(event) => setForm({ ...form, version: event.target.value })} placeholder="1.0.0" required value={form.version} />
           </Field>
           <Field label="Status">
-            <select className={inputClass} onChange={(event) => setForm({ ...form, status: event.target.value })} value={form.status}>
-              <option value="draft">Draft</option>
-              <option value="ready">Ready</option>
-              <option value="archived">Archived</option>
-            </select>
+            <ManagementSelect onChange={(status) => setForm({ ...form, status })} options={[{ value: 'draft', label: 'Draft' }, { value: 'ready', label: 'Ready' }, { value: 'archived', label: 'Archived' }]} value={form.status} />
           </Field>
         </div>
         <Field label="Description">
           <textarea className={`${inputClass} min-h-24 resize-y`} maxLength={1000} onChange={(event) => setForm({ ...form, description: event.target.value })} value={form.description} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          {fileInputs.map(([field, label, accept]) => (
-            <Field key={field} label={`${label}${editingId ? ' (optional)' : ''}`}>
-              <input accept={accept} className={inputClass} onChange={(event) => setFiles({ ...files, [field]: event.target.files[0] })} required={!editingId} type="file" />
-            </Field>
+          {fileInputs.map(([field, extension]) => (
+            <BuildFilePicker extension={extension} file={files[field]} key={field} onChange={(file) => setFiles((current) => ({ ...current, [field]: file }))} onError={setError} optional={Boolean(editingId)} />
           ))}
         </div>
         {editingId && <p className="text-xs text-slate-500">Leave a file empty to keep the currently uploaded file.</p>}
@@ -188,7 +226,7 @@ function BuildManager() {
               <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#ffd447]/10 font-bold text-[#ffe58a]">{build.version}</div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game?.title || 'Deleted game'}</h3><StatusBadge value={build.status} /></div>
-                <p className="mt-1 text-sm text-slate-400">Unity WebGL · 4 build files</p>
+                <p className="mt-1 text-sm text-slate-400">Unity WebGL · 4 build files{[build.dataUrl, build.wasmUrl, build.frameworkUrl, build.loaderUrl].some((url) => url?.endsWith('.br')) ? ' · Brotli compressed' : ''}{build.brUrl ? ' · legacy .br attachment' : ''}</p>
                 {build.description && <p className="mt-1 truncate text-xs text-slate-500">{build.description}</p>}
                 <p className="mt-2 text-xs text-slate-500">Created: {new Date(build.createdAt).toLocaleString()} · Last updated: {new Date(build.updatedAt).toLocaleString()}</p>
               </div>

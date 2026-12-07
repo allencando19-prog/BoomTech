@@ -29,6 +29,7 @@ const adminNavItems = [
   { id: 'dashboard', label: 'Dashboard', href: '/admin' },
   { id: 'game-management', label: 'Game Management', href: '/admin/game-management' },
   { id: 'build-management', label: 'Build Management', href: '/admin/build-management' },
+  { id: 'play-management', label: 'Play Management', href: '/admin/play-management' },
   { id: 'user-management', label: 'User Management', href: '/admin/user-management' },
 ]
 
@@ -36,6 +37,7 @@ const adminSectionTitles = {
   dashboard: 'Dashboard',
   'game-management': 'Game Management',
   'build-management': 'Build Management',
+  'play-management': 'Play Management',
   'user-management': 'User Management',
 }
 
@@ -44,6 +46,7 @@ function AdminIcon({ section }) {
     dashboard: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
     'game-management': <><path d="M6 9h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-2.1-1.6h-7L6.4 18a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 9Z" /><path d="M7 12v4m-2-2h4m7-1h.01M18 15h.01" /></>,
     'build-management': <><path d="m14.7 6.3 3 3M4 20l4.3-1 9.9-9.9a2.1 2.1 0 0 0-3-3L5.3 16 4 20Z" /><path d="M12 20h8" /></>,
+    'play-management': <><circle cx="12" cy="12" r="9" /><path d="m10 8 6 4-6 4V8Z" /></>,
     'user-management': <><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0m2-12a3 3 0 0 1 0 6m1 1a5 5 0 0 1 3 5" /></>,
   }
 

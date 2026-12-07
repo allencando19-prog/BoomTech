@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getGame, resolveAssetUrl } from '../services/content.js'
+import { getGame, recordPlay, resolveAssetUrl } from '../services/content.js'
 
 function UnityPlayer({ build, game }) {
   const canvasRef = useRef(null)
@@ -30,7 +30,10 @@ function UnityPlayer({ build, game }) {
           },
           (value) => { if (active) setProgress(value) },
         )
-        if (active) setProgress(1)
+        if (active) {
+          setProgress(1)
+          recordPlay(game._id).catch((reportError) => console.error('Play recording failed:', reportError))
+        }
       } catch (loadError) {
         if (active) setError(loadError?.message || 'The game could not be loaded.')
       }
@@ -77,6 +80,14 @@ function Viewer({ gameId, theme }) {
       .catch((requestError) => { if (active) setError(requestError.message) })
     return () => { active = false }
   }, [gameId])
+
+  if (game?.viewerType === 'basic') {
+    return (
+      <main data-theme={theme} className="fixed inset-0 overflow-hidden bg-[#292929] text-slate-100">
+        <UnityPlayer build={game.activeBuild} game={game} />
+      </main>
+    )
+  }
 
   return (
     <main data-theme={theme} className="dashboard-page min-h-screen bg-[#111216] px-5 py-5 text-slate-100 sm:px-8">

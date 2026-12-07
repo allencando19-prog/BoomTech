@@ -14,6 +14,7 @@ const buildSchema = new mongoose.Schema(
     wasmUrl: { type: String, required: true },
     frameworkUrl: { type: String, required: true },
     loaderUrl: { type: String, required: true },
+    brUrl: { type: String, default: "" },
     status: {
       type: String,
       enum: ["draft", "ready", "archived"],

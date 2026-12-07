@@ -9,6 +9,7 @@ const fieldFiles = {
   wasmFile: { suffix: ".wasm", storedName: "build.wasm" },
   frameworkFile: { suffix: ".framework.js", storedName: "build.framework.js" },
   loaderFile: { suffix: ".loader.js", storedName: "build.loader.js" },
+  brFile: { suffix: ".br", storedName: "build.br" }, // Existing attachments remain supported.
 };
 
 const storage = multer.diskStorage({
@@ -18,7 +19,10 @@ const storage = multer.diskStorage({
     fs.mkdirSync(directory, { recursive: true });
     callback(null, directory);
   },
-  filename: (_req, file, callback) => callback(null, fieldFiles[file.fieldname].storedName),
+  filename: (_req, file, callback) => {
+    const name = fieldFiles[file.fieldname].storedName;
+    callback(null, file.fieldname !== "brFile" && file.originalname.toLowerCase().endsWith(".br") ? `${name}.br` : name);
+  },
 });
 
 const upload = multer({
@@ -28,8 +32,9 @@ const upload = multer({
   },
   fileFilter: (_req, file, callback) => {
     const expected = fieldFiles[file.fieldname];
-    const valid = expected && file.originalname.toLowerCase().endsWith(expected.suffix);
-    callback(valid ? null : new Error(`Select a valid ${expected?.suffix || "build"} file.`), valid);
+    const name = file.originalname.toLowerCase();
+    const valid = expected && (name.endsWith(expected.suffix) || (file.fieldname !== "brFile" && name.endsWith(`${expected.suffix}.br`)));
+    callback(valid ? null : new Error(`Select a valid ${expected?.suffix || "build"} or ${expected?.suffix || "build"}.br file.`), valid);
   },
 }).fields(Object.keys(fieldFiles).map((name) => ({ name, maxCount: 1 })));
 

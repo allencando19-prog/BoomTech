@@ -8,6 +8,7 @@ const gameRoutes = require("./routes/games");
 const adminGameRoutes = require("./routes/adminGames");
 const adminBuildRoutes = require("./routes/adminBuilds");
 const adminUserRoutes = require("./routes/adminUsers");
+const adminPlayRoutes = require("./routes/adminPlays");
 const { uploadDirectory } = require("./config/uploads");
 const requireAdmin = require("./middleware/requireAdmin");
 
@@ -25,10 +26,19 @@ app.use(cookieParser());
 app.get("/", (req, res) => res.send("API running"));
 app.use("/api/auth", authRoutes);
 app.use("/api/games", gameRoutes);
-app.use("/api/uploads", express.static(uploadDirectory));
+app.use("/api/uploads", express.static(uploadDirectory, {
+  setHeaders(res, filePath) {
+    if (!filePath.endsWith(".br")) return;
+    res.setHeader("Content-Encoding", "br");
+    if (filePath.endsWith(".wasm.br")) res.setHeader("Content-Type", "application/wasm");
+    else if (filePath.endsWith(".js.br")) res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+    else res.setHeader("Content-Type", "application/octet-stream");
+  },
+}));
 app.use("/api/admin/games", requireAdmin, adminGameRoutes);
 app.use("/api/admin/builds", requireAdmin, adminBuildRoutes);
 app.use("/api/admin/users", requireAdmin, adminUserRoutes);
+app.use("/api/admin/plays", requireAdmin, adminPlayRoutes);
 
 if (!process.env.MONGODB_URI) {
   throw new Error("MONGODB_URI must be set in the server environment.");

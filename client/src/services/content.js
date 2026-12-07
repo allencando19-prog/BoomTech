@@ -34,6 +34,14 @@ export async function getGame(id) {
   return (await request(`/api/games/${id}`)).game
 }
 
+export function recordPlay(id) {
+  return request(`/api/games/${id}/plays`, { method: 'POST' })
+}
+
+export async function getPlayStats() {
+  return request('/api/admin/plays')
+}
+
 export async function getAdminGames() {
   return (await request('/api/admin/games')).games
 }
