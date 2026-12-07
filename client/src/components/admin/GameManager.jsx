@@ -173,7 +173,7 @@ function GameManager() {
       <div aria-label={editingId ? 'Edit game' : 'Create game'} aria-modal="true" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#18191e] shadow-2xl" role="dialog">
       <form className="space-y-4 p-5 sm:p-7" noValidate onSubmit={handleSubmit}>
         <div>
-          <button aria-label="Close editor" className="float-right rounded-lg px-3 py-1 text-xl text-slate-400 hover:bg-white/10 hover:text-white" onClick={closeEditor} type="button">×</button>
+          <button aria-label="Close editor" className="dismiss-action-button float-right rounded-lg px-3 py-1 text-xl text-slate-400 hover:bg-white/10 hover:text-white" onClick={closeEditor} type="button">×</button>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ffd447]">Game editor</p>
           <h2 className="mt-2 text-xl font-semibold text-white">{editingId ? 'Edit game' : 'Add a game'}</h2>
           <p className="mt-1 text-sm text-slate-500">Create the game first, then upload and link a ready build.</p>
@@ -228,7 +228,7 @@ function GameManager() {
         </div>
         <div className="flex items-center gap-3 pt-1">
           <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={saving} type="submit">{saving ? 'Saving…' : editingId ? 'Save changes' : 'Create game'}</button>
-          <button className="rounded-xl px-4 py-2.5 text-sm text-slate-400 hover:text-white" disabled={saving} onClick={closeEditor} type="button">Cancel</button>
+          <button className="dismiss-action-button rounded-xl px-4 py-2.5 text-sm text-slate-400 hover:text-white" disabled={saving} onClick={closeEditor} type="button">Cancel</button>
         </div>
       </form>
       </div>
@@ -251,8 +251,8 @@ function GameManager() {
                 <p className="mt-2 text-xs text-slate-500">Created: {formattedTime(game.createdAt)} · Last updated: {formattedTime(game.updatedAt)}</p>
               </div>
               <div className="flex gap-2 sm:ml-auto">
-                <button className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:border-[#ffd447]/30 hover:text-[#ffe58a]" onClick={() => editGame(game)} type="button">Edit</button>
-                <button className="rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => handleDelete(game)} type="button">Delete</button>
+                <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => editGame(game)} type="button">Edit</button>
+                <button className="delete-action-button rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => handleDelete(game)} type="button">Delete</button>
               </div>
             </article>
           )

@@ -48,7 +48,7 @@ function AdminDashboard() {
               <h2 className="text-xl font-semibold text-white">Recent games</h2>
               <p className="mt-1 text-sm text-slate-500">Latest content changes</p>
             </div>
-            <a className="text-sm font-medium text-[#ffe58a] hover:text-[#ffd447]" href="/admin/game-management">Manage games</a>
+            <a className="manage-games-link text-sm font-medium text-[#ffe58a] hover:text-[#ffd447]" href="/admin/game-management">Manage games</a>
           </div>
           <div className="mt-5 space-y-3">
             {!loading && data.games.length === 0 ? (
@@ -69,10 +69,10 @@ function AdminDashboard() {
           <h2 className="text-xl font-semibold text-white">Quick actions</h2>
           <p className="mt-1 text-sm text-slate-500">Jump directly to a management area.</p>
           <div className="mt-5 grid gap-3">
-            <a className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]" href="/admin/game-management">Add or publish a game</a>
-            <a className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]" href="/admin/build-management">Upload a build</a>
-            <a className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]" href="/admin/play-management">View play activity</a>
-            <a className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]" href="/admin/user-management">Manage users</a>
+            <a className="quick-action-link rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:text-[#ffe58a]" href="/admin/game-management">Add or publish a game</a>
+            <a className="quick-action-link rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:text-[#ffe58a]" href="/admin/build-management">Upload a build</a>
+            <a className="quick-action-link rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:text-[#ffe58a]" href="/admin/play-management">View play activity</a>
+            <a className="quick-action-link rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:text-[#ffe58a]" href="/admin/user-management">Manage users</a>
           </div>
         </section>
       </div>

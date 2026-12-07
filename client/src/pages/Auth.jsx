@@ -105,7 +105,7 @@ function Auth({ onAuthenticated, onThemeChange, theme }) {
           <button
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             aria-pressed={theme === 'light'}
-            className="theme-toggle grid size-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
+            className="header-action-button theme-toggle grid size-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
             onClick={onThemeChange}
             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             type="button"
