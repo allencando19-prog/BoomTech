@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { recordPlay, resolveAssetUrl } from '../services/content.js'
 
-function UnityPlayer({ build, game, onReady }) {
+function UnityPlayer({ build, game, onReady, transparent = false }) {
   const canvasRef = useRef(null)
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')
@@ -56,8 +56,8 @@ function UnityPlayer({ build, game, onReady }) {
   const alignment = { top: 'items-start', center: 'items-center', bottom: 'items-end' }[assets.alignment] || 'items-center'
 
   return (
-    <div className="relative h-full w-full bg-black">
-      <canvas ref={canvasRef} className="h-full w-full" height="600" id="unity-canvas" tabIndex="-1" width="960" />
+    <div className={`relative h-full w-full ${transparent ? 'bg-transparent' : 'bg-black'}`}>
+      <canvas ref={canvasRef} className={`h-full w-full ${transparent ? 'bg-transparent' : ''}`} height="600" id="unity-canvas" tabIndex="-1" width="960" />
       {!error && progress < 1 && (
         <div className={`absolute inset-0 flex justify-center ${alignment} py-10`} style={{ backgroundColor: assets.backgroundColor || '#111216' }}>
           <div className="text-center">
