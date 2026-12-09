@@ -254,6 +254,7 @@ function GameManager() {
                 <p className="mt-2 text-xs text-slate-500">Created: {formattedTime(game.createdAt)} · Last updated: {formattedTime(game.updatedAt)}</p>
               </div>
               <div className="flex gap-2 sm:ml-auto">
+                {game.viewerType === 'image' && <a className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" href={`/admin/image-tracker-preview/${game._id}`}>Preview</a>}
                 <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => setQrGame(game)} type="button">QR code</button>
                 <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => editGame(game)} type="button">Edit</button>
                 <button className="delete-action-button rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => handleDelete(game)} type="button">Delete</button>

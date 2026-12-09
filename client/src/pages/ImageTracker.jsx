@@ -16,14 +16,14 @@ function loadScript(url) {
   })
 }
 
-function ImageTracker({ game, theme }) {
+function ImageTracker({ game, preview = false, theme }) {
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const trackerRef = useRef(null)
   const [cameraState, setCameraState] = useState('idle')
   const [scriptsReady, setScriptsReady] = useState(false)
   const [unityInstance, setUnityInstance] = useState(null)
-  const [message, setMessage] = useState('Start the camera to scan an image target.')
+  const [message, setMessage] = useState(preview ? 'Preview the camera and page layout before uploading game files.' : 'Start the camera to scan an image target.')
   const [error, setError] = useState('')
   const assets = game.assets || {}
   const missingScripts = !assets.arCameraUrl || !assets.trackerUrl || !assets.opencvUrl
@@ -33,9 +33,9 @@ function ImageTracker({ game, theme }) {
     streamRef.current?.getTracks().forEach((track) => track.stop())
   }, [])
 
-  async function startCamera() {
+  async function allowCamera() {
     if (cameraState !== 'idle') return
-    setCameraState('starting')
+    setCameraState('requesting')
     setError('')
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access requires HTTPS or localhost.')
@@ -43,8 +43,7 @@ function ImageTracker({ game, theme }) {
       streamRef.current = stream
       videoRef.current.srcObject = stream
       await videoRef.current.play()
-      setCameraState('ready')
-      setMessage('Loading image tracker scripts...')
+      setCameraState('granted')
     } catch (cameraError) {
       streamRef.current?.getTracks().forEach((track) => track.stop())
       streamRef.current = null
@@ -53,8 +52,18 @@ function ImageTracker({ game, theme }) {
     }
   }
 
+  function startExperience() {
+    if (cameraState !== 'granted') return
+    setCameraState('ready')
+    setMessage(preview
+      ? 'Camera preview is on. Tracking is disabled in this preview.'
+      : missingScripts
+        ? 'Camera is on. Add the tracker scripts to enable image detection.'
+        : 'Loading image tracker scripts...')
+  }
+
   useEffect(() => {
-    if (cameraState !== 'ready' || missingScripts) return undefined
+    if (preview || cameraState !== 'ready' || missingScripts) return undefined
     let active = true
     const loaded = []
 
@@ -83,10 +92,10 @@ function ImageTracker({ game, theme }) {
       active = false
       loaded.forEach((script) => script.remove())
     }
-  }, [assets.arCameraUrl, assets.opencvUrl, assets.trackerUrl, cameraState, missingScripts])
+  }, [assets.arCameraUrl, assets.opencvUrl, assets.trackerUrl, cameraState, missingScripts, preview])
 
   useEffect(() => {
-    if (!scriptsReady || !unityInstance || !videoRef.current) return undefined
+    if (preview || !scriptsReady || !unityInstance || !videoRef.current) return undefined
     let active = true
     const start = window.BoomTechImageTracker?.start
     if (typeof start !== 'function') {
@@ -113,36 +122,44 @@ function ImageTracker({ game, theme }) {
       trackerRef.current?.()
       trackerRef.current = null
     }
-  }, [game, scriptsReady, unityInstance])
+  }, [game, preview, scriptsReady, unityInstance])
 
   return (
-    <main data-theme={theme} className="dashboard-page min-h-screen bg-[#111216] px-5 py-5 text-slate-100 sm:px-8">
-      <header className="mx-auto flex max-w-7xl items-center justify-between border-b border-white/10 pb-5">
-        <a className="text-sm font-bold tracking-[0.14em]" href="/"><span className="text-[#ffd447]">BOOM</span><span className="text-white">TECH</span></a>
-        <a className="text-sm text-slate-400 hover:text-[#ffe58a]" href="/">Back to collections</a>
-      </header>
-      <section className="mx-auto max-w-7xl py-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ffd447]">Image Tracker · Unity WebGL</p>
-        <h1 className="mt-2 text-3xl font-semibold text-white">{game.title}</h1>
-        {game.description && <p className="mt-2 max-w-3xl text-slate-400">{game.description}</p>}
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
-          <div className="relative flex min-h-[26rem] flex-col overflow-hidden rounded-2xl border border-white/10 bg-black">
-            <video aria-label="Image tracker camera" autoPlay className={`absolute inset-0 h-full w-full object-cover ${cameraState === 'ready' ? '' : 'hidden'}`} muted playsInline ref={videoRef} />
-            {cameraState !== 'ready' && <div className="relative z-10 grid flex-1 place-items-center p-6 text-center text-slate-400">Camera preview</div>}
-            <div className="relative z-10 mt-auto bg-black/70 p-4">
-              {cameraState === 'idle' && <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-[#ffe174] disabled:opacity-50" disabled={missingScripts} onClick={startCamera} type="button">Start camera</button>}
-              {cameraState === 'starting' && <p className="text-sm text-slate-200">Starting camera...</p>}
-              {cameraState === 'ready' && <p className="text-sm text-slate-200">Camera is on</p>}
-            </div>
-          </div>
-          <div className="h-[26rem] overflow-hidden rounded-2xl border border-white/10 bg-black lg:h-[70vh]">
-            <UnityPlayer build={game.activeBuild} game={game} onReady={onUnityReady} />
-          </div>
+    <main data-theme={theme} className="fixed inset-0 overflow-hidden bg-[#111216] text-white">
+      <video aria-label="Image tracker camera" autoPlay className={`absolute inset-0 h-full w-full object-cover ${cameraState === 'ready' ? '' : 'invisible'}`} muted playsInline ref={videoRef} />
+      {!preview && cameraState === 'ready' && <div className="absolute inset-0">
+        <UnityPlayer build={game.activeBuild} game={game} onReady={onUnityReady} transparent />
+      </div>}
+
+      <header className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 bg-black/55 px-5 py-5 sm:px-8">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#ffd447]">BoomTech · Image Tracker{preview ? ' · Preview' : ''}</p>
+          <h1 className="mt-1 text-lg font-semibold text-white">{game.title}</h1>
         </div>
-        {missingScripts && <p className="mt-4 text-sm text-amber-200">This game needs AR Camera, Image Tracker, and OpenCV JavaScript files in Game Management before tracking can start.</p>}
-        {!missingScripts && <p aria-live="polite" className="mt-4 text-sm text-slate-400">{message}</p>}
-        {error && <p className="mt-2 text-sm text-rose-300" role="alert">{error}</p>}
-      </section>
+        <a className="rounded-lg border border-white/20 bg-black/40 px-3 py-2 text-sm text-white hover:border-[#ffd447]" href={preview ? '/admin/game-management' : '/'}>{preview ? 'Back to games' : 'Back to collections'}</a>
+      </header>
+
+      {cameraState !== 'ready' && <div className="absolute inset-0 z-10 grid place-items-center bg-[#111216] px-5">
+        <div className="w-full max-w-lg text-center">
+          <div className="mx-auto mb-6 grid size-14 place-items-center rounded-2xl bg-[#ffd447]/10 text-2xl text-[#ffd447]" aria-hidden="true">◎</div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ffd447]">{preview ? 'Admin preview' : 'Image tracker'}</p>
+          <h2 className="mt-3 text-2xl font-semibold text-white sm:text-3xl">{cameraState === 'granted' ? 'Ready to begin' : 'Camera access needed'}</h2>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-300">{cameraState === 'granted' ? 'Your camera is ready. Start the experience to view it full screen.' : 'This experience uses your device camera to recognize an image target. Your browser will ask for permission.'}</p>
+          {cameraState === 'granted' ? (
+            <button className="mt-7 w-full max-w-xs rounded-xl bg-[#ffd447] px-6 py-3.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174]" onClick={startExperience} type="button">Start experience</button>
+          ) : (
+            <button className="mt-7 w-full max-w-xs rounded-xl bg-[#ffd447] px-6 py-3.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={cameraState === 'requesting'} onClick={allowCamera} type="button">{cameraState === 'requesting' ? 'Waiting for permission...' : 'Allow access'}</button>
+          )}
+          {error && <p className="mt-4 text-sm text-rose-300" role="alert">{error}</p>}
+          {preview && <p className="mt-5 text-xs text-slate-400">Preview mode shows the camera without loading Unity or tracker scripts.</p>}
+        </div>
+      </div>}
+
+      {cameraState === 'ready' && <div className="absolute inset-x-0 bottom-0 z-20 bg-black/55 px-5 py-4 sm:px-8">
+        <p aria-live="polite" className="inline-block rounded-lg bg-black/55 px-3 py-2 text-sm text-white">{message}</p>
+        {!preview && missingScripts && <p className="mt-2 max-w-xl rounded-lg bg-black/65 px-3 py-2 text-sm text-amber-200">Tracking needs the AR Camera, Image Tracker, and OpenCV scripts in Game Management.</p>}
+        {error && <p className="mt-2 max-w-xl rounded-lg bg-black/65 px-3 py-2 text-sm text-rose-300" role="alert">{error}</p>}
+      </div>}
     </main>
   )
 }

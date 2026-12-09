@@ -5,14 +5,14 @@ import EditorDialog from './EditorDialog.jsx'
 function GameQRCode({ game, onClose }) {
   const codeRef = useRef(null)
   const path = game.viewerType === 'image' ? 'image-tracker' : 'viewer'
-  const url = new URL(`/${path}/${game._id}`, window.location.origin).href
+  const url = new URL(`/${path}/${game.slug}`, window.location.origin).href
 
   function download() {
     const canvas = codeRef.current?.querySelector('canvas')
     if (!canvas) return
     const link = document.createElement('a')
     link.href = canvas.toDataURL('image/png')
-    link.download = `${game.slug || game._id}-qr.png`
+    link.download = `${game.slug}-qr.png`
     document.body.appendChild(link)
     link.click()
     link.remove()
