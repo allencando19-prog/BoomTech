@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createGame, deleteGame, getAdminGames, getBuilds, updateGame } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
 import GameQRCode from './GameQRCode.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', activeBuildId: '', status: 'draft' }
@@ -32,6 +33,7 @@ function GameManager() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState(null)
 
   useEffect(() => {
     if (!success) return undefined
@@ -156,7 +158,6 @@ function GameManager() {
   }
 
   async function handleDelete(game) {
-    if (!window.confirm(`Delete “${game.title}” and all of its builds?`)) return
     setError('')
     setSuccess('')
     try {
@@ -171,6 +172,7 @@ function GameManager() {
 
   return (
     <div>
+      {deleteTarget && <ConfirmDialog message={`Delete “${deleteTarget.title}” and all of its builds? This cannot be undone.`} onClose={() => setDeleteTarget(null)} onConfirm={() => handleDelete(deleteTarget)} title="Delete game?" />}
       {qrGame && <GameQRCode game={qrGame} onClose={() => setQrGame(null)} />}
       {editorOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEditor() }}>
       <div aria-label={editingId ? 'Edit game' : 'Create game'} aria-modal="true" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#18191e] shadow-2xl" role="dialog">
@@ -183,7 +185,7 @@ function GameManager() {
         </div>
         {error && <Notice>{error}</Notice>}
         {success && <Notice type="success">{success}</Notice>}
-        <div className="flex gap-2 border-b border-white/10 pb-3" role="tablist">
+        <div className="editor-tab-list flex gap-2 border-b border-white/10 pb-3" role="tablist">
           {['details', 'assets'].map((item) => <button key={item} aria-selected={tab === item} className={`rounded-lg px-4 py-2 text-sm capitalize ${tab === item ? 'bg-[#ffd447]/15 text-[#ffd447]' : 'text-slate-400'}`} onClick={() => setTab(item)} role="tab" type="button">{item}</button>)}
         </div>
         <div className={tab === 'details' ? 'space-y-4' : 'hidden'}>
@@ -210,12 +212,12 @@ function GameManager() {
         )}
         </div>
         <div className={tab === 'assets' ? 'space-y-4' : 'hidden'}>
-          <div className="flex gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="Asset categories">
+          <div className="editor-tab-list flex gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="Asset categories">
             <button aria-selected={assetTab === 'loading'} className={`rounded-lg px-4 py-2 text-sm ${assetTab === 'loading' ? 'bg-[#ffd447]/15 text-[#ffd447]' : 'text-slate-400'}`} onClick={() => setAssetTab('loading')} role="tab" type="button">Loading screen</button>
             {form.viewerType !== 'basic' && <button aria-selected={assetTab === 'scripts'} className={`rounded-lg px-4 py-2 text-sm ${assetTab === 'scripts' ? 'bg-[#ffd447]/15 text-[#ffd447]' : 'text-slate-400'}`} onClick={() => setAssetTab('scripts')} role="tab" type="button">Scripts</button>}
           </div>
           <div className={assetTab === 'loading' || form.viewerType === 'basic' ? 'space-y-4' : 'hidden'}>
-          <Field label="Logo (loading screen)"><input key={`${fileKey}-logo`} accept=".png,.jpg,.jpeg,.webp" className={inputClass} onChange={(event) => setFiles({ ...files, logo: event.target.files[0] })} type="file" /></Field>
+          <Field label="Logo (loading screen)"><input key={`${fileKey}-logo`} accept=".png,.jpg,.jpeg,.webp" className={`${inputClass} asset-file-input`} onChange={(event) => setFiles({ ...files, logo: event.target.files[0] })} type="file" /></Field>
           <Field label="Loading background color"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, backgroundColor: event.target.value })} type="color" value={assets.backgroundColor} /></Field>
           <Field label="Vertical alignment"><ManagementSelect onChange={(alignment) => setAssets({ ...assets, alignment })} options={['top', 'center', 'bottom'].map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} value={assets.alignment} /></Field>
           {[['fillColor', 'Loading bar fill'], ['emptyColor', 'Loading bar empty']].map(([field, label]) => <Field key={field} label={label}><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="color" value={assets[field]} /></Field>)}
@@ -226,7 +228,7 @@ function GameManager() {
           </div>
           {form.viewerType !== 'basic' && <div className={assetTab === 'scripts' ? 'space-y-4' : 'hidden'}>
             <p className="text-sm text-slate-400">{form.viewerType === 'image' ? 'Image Tracker' : 'World Tracker'} scripts</p>
-            {[['arCamera', 'AR Camera JavaScript'], ['tracker', `${form.viewerType === 'image' ? 'Image' : 'World'} Tracker JavaScript`], ['opencv', 'OpenCV JavaScript']].map(([field, label]) => <Field key={field} label={label}><input key={`${fileKey}-${field}`} accept=".js" className={inputClass} onChange={(event) => setFiles({ ...files, [field]: event.target.files[0] })} type="file" /></Field>)}
+            {[['arCamera', 'AR Camera JavaScript'], ['tracker', `${form.viewerType === 'image' ? 'Image' : 'World'} Tracker JavaScript`], ['opencv', 'OpenCV JavaScript']].map(([field, label]) => <Field key={field} label={label}><input key={`${fileKey}-${field}`} accept=".js" className={`${inputClass} asset-file-input`} onChange={(event) => setFiles({ ...files, [field]: event.target.files[0] })} type="file" /></Field>)}
           </div>}
         </div>
         <div className="flex items-center gap-3 pt-1">
@@ -257,7 +259,7 @@ function GameManager() {
                 {game.viewerType === 'image' && <a className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" href={`/admin/image-tracker-preview/${game._id}`}>Preview</a>}
                 <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => setQrGame(game)} type="button">QR code</button>
                 <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => editGame(game)} type="button">Edit</button>
-                <button className="delete-action-button rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => handleDelete(game)} type="button">Delete</button>
+                <button className="delete-action-button rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => setDeleteTarget(game)} type="button">Delete</button>
               </div>
             </article>
           )

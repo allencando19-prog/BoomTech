@@ -136,7 +136,7 @@ function ImageTracker({ game, preview = false, theme }) {
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#ffd447]">BoomTech · Image Tracker{preview ? ' · Preview' : ''}</p>
           <h1 className="mt-1 text-lg font-semibold text-white">{game.title}</h1>
         </div>
-        <a className="rounded-lg border border-white/20 bg-black/40 px-3 py-2 text-sm text-white hover:border-[#ffd447]" href={preview ? '/admin/game-management' : '/'}>{preview ? 'Back to games' : 'Back to collections'}</a>
+        <a className="tracker-back-link rounded-lg border border-white/20 bg-black/40 px-3 py-2 text-sm text-white" href={preview ? '/admin/game-management' : '/'}>{preview ? 'Back to games' : 'Back to collections'}</a>
       </header>
 
       {cameraState !== 'ready' && <div className="absolute inset-0 z-10 grid place-items-center bg-[#111216] px-5">

@@ -20,7 +20,7 @@ export function Notice({ children, type = 'error' }) {
 export function StatusBadge({ value }) {
   const active = ['published', 'ready', 'admin'].includes(value)
   return (
-    <span className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${active ? 'bg-emerald-400/10 text-emerald-200' : 'bg-white/[0.06] text-slate-400'}`}>
+    <span className={`status-badge rounded-full px-2.5 py-1 text-xs font-medium capitalize ${active ? 'bg-emerald-400/10 text-emerald-200' : 'bg-white/[0.06] text-slate-400'}`}>
       {value}
     </span>
   )
@@ -46,5 +46,5 @@ export function FormActions({ editing, onCancel, saving }) {
 }
 
 export function EmptyState({ children }) {
-  return <div className="rounded-2xl border border-dashed border-white/10 px-5 py-12 text-center text-sm text-slate-500">{children}</div>
+  return <div className="empty-state rounded-2xl border border-dashed border-white/10 px-5 py-12 text-center text-sm text-slate-500">{children}</div>
 }

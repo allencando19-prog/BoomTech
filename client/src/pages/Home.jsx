@@ -101,7 +101,7 @@ function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onTh
               )
             })}
           </nav>
-          <a href="/" className="ml-auto whitespace-nowrap rounded-xl px-3 py-2.5 text-xs text-slate-500 transition hover:text-[#ffe58a] lg:ml-0 lg:mt-auto">View client site</a>
+          <a href="/" className="view-client-link ml-auto whitespace-nowrap rounded-xl px-3 py-2.5 text-xs text-slate-500 transition hover:text-[#ffe58a] lg:ml-0 lg:mt-auto">View client site</a>
         </aside>
       )}
       <div className={`mx-auto w-full max-w-7xl px-5 pb-16 sm:px-8 lg:px-10 ${isAdmin ? 'min-w-0 flex-1' : ''}`}>
@@ -119,7 +119,7 @@ function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onTh
             </span>
           </a>
           <div className="flex items-center gap-3">
-            {adminReturn && <a className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]" href="/admin">Back to dashboard</a>}
+            {adminReturn && <a className="header-action-link rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]" href="/admin">Back to dashboard</a>}
             <button
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
               aria-pressed={theme === 'light'}
@@ -144,7 +144,7 @@ function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onTh
                 Hi, {user.name || user.email}
               </span>
               <button
-                className="header-action-button rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
+                className="header-action-button sign-out-button rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-slate-300 transition hover:border-[#ffd447]/30 hover:text-[#ffe58a]"
                 onClick={onSignOut}
                 type="button"
               >
@@ -182,10 +182,10 @@ function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onTh
                     Browse immersive demos, from standalone 3D scenes to image-target and world-tracked experiences.
                   </p>
                   <div className="mt-6 flex gap-2">
-                    <span className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-300">
+                    <span className="home-stat-chip rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-300">
                       <strong className="mr-1.5 text-white">{String(viewerSections.length).padStart(2, '0')}</strong> viewer types
                     </span>
-                    <span className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-300">
+                    <span className="home-stat-chip rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-300">
                       <strong className="mr-1.5 text-white">{String(games.length).padStart(2, '0')}</strong> games
                     </span>
                   </div>
@@ -196,9 +196,9 @@ function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onTh
 
             {gameError && <p className="mb-8 rounded-xl border border-rose-400/20 bg-rose-400/[0.07] px-4 py-3 text-sm text-rose-200">{gameError}</p>}
             {loadingGames ? (
-              <div className="rounded-2xl border border-dashed border-white/10 px-5 py-16 text-center text-slate-500">Loading collections…</div>
+              <div className="empty-state rounded-2xl border border-dashed border-white/10 px-5 py-16 text-center text-slate-500">Loading collections…</div>
             ) : viewerSections.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-white/10 px-5 py-16 text-center">
+              <div className="empty-state rounded-2xl border border-dashed border-white/10 px-5 py-16 text-center">
                 <h2 className="text-xl font-semibold text-white">No published games yet</h2>
                 <p className="mt-2 text-sm text-slate-500">New experiences will appear here when they are published.</p>
               </div>

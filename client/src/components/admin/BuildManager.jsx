@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createBuild, deleteBuild, getAdminGames, getBuilds, updateBuild } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
 import EditorDialog from './EditorDialog.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
 
 const emptyForm = { gameId: '', version: '', description: '', status: 'draft' }
@@ -46,8 +47,8 @@ function BuildFilePicker({ extension, file, onChange, onError, optional }) {
 
   return <div>
     <p className="text-sm font-medium text-slate-300">{extension} file{optional ? ' (optional)' : ''}</p>
-    <div className="mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-sm text-white">
-      <button className="shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-xs hover:border-[#ffd447]/40 hover:text-[#ffe58a]" onClick={openPicker} type="button">Choose file</button>
+    <div className="build-file-field mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-sm text-white">
+      <button className="build-file-button shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-sm font-semibold hover:border-[#ffd447]/40 hover:text-[#ffe58a]" onClick={openPicker} type="button">Choose file</button>
       <span className="min-w-0 truncate text-slate-400">{file?.name || 'No file chosen'}</span>
     </div>
     <input accept={`${extension},.br`} hidden onChange={(event) => selectFile(event.target.files[0])} ref={inputRef} tabIndex={-1} type="file" />
@@ -66,6 +67,7 @@ function BuildManager() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [formKey, setFormKey] = useState(0)
+  const [deleteTarget, setDeleteTarget] = useState(null)
 
   useEffect(() => {
     if (!success) return undefined
@@ -162,7 +164,6 @@ function BuildManager() {
 
   async function handleDelete(build) {
     const game = games.find((item) => item._id === build.gameId)
-    if (!window.confirm(`Delete ${game?.title || 'game'} build ${build.version}?`)) return
     setError('')
     setSuccess('')
     try {
@@ -177,6 +178,7 @@ function BuildManager() {
 
   return (
     <div>
+      {deleteTarget && <ConfirmDialog message={`Delete ${games.find((game) => game._id === deleteTarget.gameId)?.title || 'game'} build ${deleteTarget.version}? This cannot be undone.`} onClose={() => setDeleteTarget(null)} onConfirm={() => handleDelete(deleteTarget)} title="Delete build?" />}
       {editorOpen && <EditorDialog onClose={closeEditor} saving={saving} title={editingId ? 'Edit build' : 'Upload a build'}>
       <form key={formKey} className="space-y-4 p-5 sm:p-7" onSubmit={handleSubmit}>
         <div>
@@ -232,7 +234,7 @@ function BuildManager() {
               </div>
               <div className="flex gap-2">
                 <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => editBuild(build)} type="button">Edit</button>
-                <button className="delete-action-button rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => handleDelete(build)} type="button">Delete</button>
+                <button className="delete-action-button rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => setDeleteTarget(build)} type="button">Delete</button>
               </div>
             </article>
           )
