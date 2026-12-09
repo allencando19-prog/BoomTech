@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createGame, deleteGame, getAdminGames, getBuilds, updateGame } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
+import GameQRCode from './GameQRCode.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', activeBuildId: '', status: 'draft' }
@@ -26,6 +27,7 @@ function GameManager() {
   const [fileKey, setFileKey] = useState(0)
   const [editingId, setEditingId] = useState(null)
   const [editorOpen, setEditorOpen] = useState(false)
+  const [qrGame, setQrGame] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -169,6 +171,7 @@ function GameManager() {
 
   return (
     <div>
+      {qrGame && <GameQRCode game={qrGame} onClose={() => setQrGame(null)} />}
       {editorOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEditor() }}>
       <div aria-label={editingId ? 'Edit game' : 'Create game'} aria-modal="true" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#18191e] shadow-2xl" role="dialog">
       <form className="space-y-4 p-5 sm:p-7" noValidate onSubmit={handleSubmit}>
@@ -251,6 +254,7 @@ function GameManager() {
                 <p className="mt-2 text-xs text-slate-500">Created: {formattedTime(game.createdAt)} · Last updated: {formattedTime(game.updatedAt)}</p>
               </div>
               <div className="flex gap-2 sm:ml-auto">
+                <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => setQrGame(game)} type="button">QR code</button>
                 <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => editGame(game)} type="button">Edit</button>
                 <button className="delete-action-button rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => handleDelete(game)} type="button">Delete</button>
               </div>
