@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createUser, deleteUser, getUsers, updateUser } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
 import EditorDialog from './EditorDialog.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
 
 const emptyForm = { name: '', email: '', password: '', role: 'guest' }
@@ -15,6 +16,7 @@ function UserManager({ currentUser }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState(null)
 
   useEffect(() => {
     if (!success) return undefined
@@ -102,7 +104,6 @@ function UserManager({ currentUser }) {
   }
 
   async function handleDelete(user) {
-    if (!window.confirm(`Delete ${user.name}?`)) return
     setError('')
     setSuccess('')
     try {
@@ -117,6 +118,7 @@ function UserManager({ currentUser }) {
 
   return (
     <div className="user-management">
+      {deleteTarget && <ConfirmDialog message={`Delete ${deleteTarget.name}? This cannot be undone.`} onClose={() => setDeleteTarget(null)} onConfirm={() => handleDelete(deleteTarget)} title="Delete user?" />}
       {editorOpen && <EditorDialog onClose={closeEditor} saving={saving} title={editingId ? 'Edit user' : 'Create user'}>
       <form className="space-y-4 p-5 sm:p-7" onSubmit={handleSubmit}>
         <div>
@@ -174,7 +176,7 @@ function UserManager({ currentUser }) {
             <div className="flex gap-2">
               <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => editUser(user)} type="button">Edit</button>
               {user.id !== currentUser.id && (
-                <button className="delete-action-button rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => handleDelete(user)} type="button">Delete</button>
+                <button className="delete-action-button rounded-lg px-3 py-2 text-xs text-rose-300 hover:bg-rose-400/10" onClick={() => setDeleteTarget(user)} type="button">Delete</button>
               )}
             </div>
           </article>

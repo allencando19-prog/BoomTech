@@ -54,7 +54,7 @@ function AdminDashboard() {
             {!loading && data.games.length === 0 ? (
               <EmptyState>No games have been created yet.</EmptyState>
             ) : data.games.slice(0, 5).map((game) => (
-              <div key={game._id} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-black/10 px-4 py-3">
+              <div key={game._id} className="recent-game-container flex items-center gap-3 rounded-xl border border-white/[0.06] bg-black/10 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-white">{game.title}</p>
                   <p className="mt-1 text-xs capitalize text-slate-500">{game.viewerType} viewer</p>
@@ -65,7 +65,7 @@ function AdminDashboard() {
           </div>
         </section>
 
-        <section className={panelClass}>
+        <section className={`${panelClass} quick-actions-panel`}>
           <h2 className="text-xl font-semibold text-white">Quick actions</h2>
           <p className="mt-1 text-sm text-slate-500">Jump directly to a management area.</p>
           <div className="mt-5 grid gap-3">
