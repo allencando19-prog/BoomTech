@@ -6,7 +6,7 @@ import { getSession, signOut } from './services/auth.js'
 
 const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
 const isAdminPath = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/')
-const isViewerPath = normalizedPath.startsWith('/viewer/')
+const isViewerPath = normalizedPath.startsWith('/viewer/') || normalizedPath.startsWith('/image-tracker/')
 const viewerId = isViewerPath ? normalizedPath.split('/')[2] : ''
 const adminPathParts = normalizedPath.split('/').slice(2)
 const adminSection = adminPathParts[0] || 'dashboard'
