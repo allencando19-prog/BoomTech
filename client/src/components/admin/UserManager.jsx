@@ -4,6 +4,7 @@ import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from '
 import EditorDialog from './EditorDialog.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
+import { formatDateTime } from '../../utils/dateTime.js'
 
 const emptyForm = { name: '', email: '', password: '', role: 'guest' }
 
@@ -171,7 +172,7 @@ function UserManager({ currentUser }) {
                 {user.id === currentUser.id && <span className="text-xs text-slate-500">You</span>}
               </div>
               <p className="mt-1 truncate text-sm text-slate-400">{user.email}</p>
-              <p className="mt-2 text-xs text-slate-500">Created: {new Date(user.createdAt).toLocaleString()} · Last updated: {new Date(user.updatedAt).toLocaleString()}</p>
+              <p className="mt-2 text-xs text-slate-500">Created: {formatDateTime(user.createdAt)} · Last updated: {formatDateTime(user.updatedAt)}</p>
             </div>
             <div className="flex gap-2">
               <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => editUser(user)} type="button">Edit</button>

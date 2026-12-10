@@ -4,6 +4,7 @@ import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from '
 import EditorDialog from './EditorDialog.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
+import { formatDateTime } from '../../utils/dateTime.js'
 
 const emptyForm = { gameId: '', version: '', description: '', status: 'draft' }
 const fileInputs = [
@@ -229,7 +230,7 @@ function BuildManager() {
                 <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game?.title || 'Deleted game'}</h3><StatusBadge value={build.status} /></div>
                 <p className="mt-1 text-sm text-slate-400">Unity WebGL · 4 build files{[build.dataUrl, build.wasmUrl, build.frameworkUrl, build.loaderUrl].some((url) => url?.endsWith('.br')) ? ' · Brotli compressed' : ''}{build.brUrl ? ' · legacy .br attachment' : ''}</p>
                 {build.description && <p className="mt-1 truncate text-xs text-slate-500">{build.description}</p>}
-                <p className="mt-2 text-xs text-slate-500">Created: {new Date(build.createdAt).toLocaleString()} · Last updated: {new Date(build.updatedAt).toLocaleString()}</p>
+                <p className="mt-2 text-xs text-slate-500">Created: {formatDateTime(build.createdAt)} · Last updated: {formatDateTime(build.updatedAt)}</p>
               </div>
               <div className="flex gap-2">
                 <button className="edit-action-button rounded-lg px-3 py-2 text-xs text-slate-300 hover:text-[#ffe58a]" onClick={() => editBuild(build)} type="button">Edit</button>
