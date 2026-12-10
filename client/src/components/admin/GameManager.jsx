@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { createGame, deleteGame, getAdminGames, getBuilds, updateGame } from '../../services/content.js'
+import { createGame, deleteGame, getAdminGames, getBuilds, resolveAssetUrl, updateGame } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
 import GameQRCode from './GameQRCode.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
@@ -71,6 +71,7 @@ function GameManager() {
     () => builds.filter((build) => build.gameId === editingId && build.status === 'ready').sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
     [builds, editingId],
   )
+  const savedLogoUrl = games.find((game) => game._id === editingId)?.assets?.logoUrl
 
   useEffect(() => {
     if (!editorOpen) return undefined
@@ -138,15 +139,16 @@ function GameManager() {
       const payload = new FormData()
       Object.entries({ ...form, ...assets }).forEach(([field, value]) => payload.append(field, value ?? ''))
       Object.entries(files).forEach(([field, file]) => { if (file) payload.append(field, file) })
+      let savedGame
       if (editingId) {
-        await updateGame(editingId, payload)
-        setSuccess('Game updated successfully.')
+        savedGame = await updateGame(editingId, payload)
       } else {
         payload.set('status', 'draft')
         payload.set('activeBuildId', '')
-        await createGame(payload)
-        setSuccess('Game created. Add its build files in Build Management next.')
+        savedGame = await createGame(payload)
       }
+      if (files.logo && (!savedGame.assets?.logoUrl || savedGame.assets.logoUrl === savedLogoUrl)) throw new Error('The logo was not saved. Please try uploading it again.')
+      setSuccess(editingId ? 'Game updated successfully.' : 'Game created. Add its build files in Build Management next.')
       resetForm()
       await load()
       setEditorOpen(false)
@@ -217,7 +219,11 @@ function GameManager() {
             {form.viewerType !== 'basic' && <button aria-selected={assetTab === 'scripts'} className={`rounded-lg px-4 py-2 text-sm ${assetTab === 'scripts' ? 'bg-[#ffd447]/15 text-[#ffd447]' : 'text-slate-400'}`} onClick={() => setAssetTab('scripts')} role="tab" type="button">Scripts</button>}
           </div>
           <div className={assetTab === 'loading' || form.viewerType === 'basic' ? 'space-y-4' : 'hidden'}>
-          <Field label="Logo (loading screen)"><input key={`${fileKey}-logo`} accept=".png,.jpg,.jpeg,.webp" className={`${inputClass} asset-file-input`} onChange={(event) => setFiles({ ...files, logo: event.target.files[0] })} type="file" /></Field>
+          <Field label="Logo (loading screen)">
+            <input key={`${fileKey}-logo`} accept=".png,.jpg,.jpeg,.webp" className={`${inputClass} asset-file-input`} onChange={(event) => setFiles({ ...files, logo: event.target.files[0] })} type="file" />
+            {files.logo && <span className="mt-2 block text-xs text-slate-400">Selected: {files.logo.name}. Save changes to upload it.</span>}
+            {savedLogoUrl && <span className="mt-3 block text-xs text-slate-400">Saved logo<img alt="Saved loading screen logo" className="mt-2 max-h-28 max-w-56 rounded-lg border border-white/10 bg-[#111216] p-2 object-contain" src={resolveAssetUrl(savedLogoUrl)} /></span>}
+          </Field>
           <Field label="Loading background color"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, backgroundColor: event.target.value })} type="color" value={assets.backgroundColor} /></Field>
           <Field label="Vertical alignment"><ManagementSelect onChange={(alignment) => setAssets({ ...assets, alignment })} options={['top', 'center', 'bottom'].map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} value={assets.alignment} /></Field>
           {[['fillColor', 'Loading bar fill'], ['emptyColor', 'Loading bar empty']].map(([field, label]) => <Field key={field} label={label}><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="color" value={assets[field]} /></Field>)}
