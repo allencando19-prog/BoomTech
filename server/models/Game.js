@@ -20,6 +20,7 @@ const gameSchema = new mongoose.Schema(
       arCameraUrl: { type: String, default: "" },
       trackerUrl: { type: String, default: "" },
       opencvUrl: { type: String, default: "" },
+      targetImageUrl: { type: String, default: "" },
     },
     viewerType: {
       type: String,

@@ -18,17 +18,21 @@ function loadScript(url) {
 
 function ImageTracker({ game, preview = false, theme }) {
   const videoRef = useRef(null)
+  const videoCanvasRef = useRef(null)
   const streamRef = useRef(null)
   const trackerRef = useRef(null)
   const [cameraState, setCameraState] = useState('idle')
   const [scriptsReady, setScriptsReady] = useState(false)
+  const [legacyTracker, setLegacyTracker] = useState(false)
   const [unityInstance, setUnityInstance] = useState(null)
   const [message, setMessage] = useState(preview ? 'Preview the camera and page layout before uploading game files.' : 'Start the camera to scan an image target.')
   const [error, setError] = useState('')
   const [cameraDenied, setCameraDenied] = useState(false)
   const assets = game.assets || {}
   const missingScripts = !assets.arCameraUrl || !assets.trackerUrl || !assets.opencvUrl
+  const targetImageUrl = assets.targetImageUrl || (game.slug === 'selecta' ? '/targets/selecta.jpg' : '')
   const onUnityReady = useCallback((instance) => setUnityInstance(instance), [])
+  const prepareTracker = useCallback((canvas) => window.BoomTechImageTracker?.prepare?.({ canvas, videoCanvas: videoCanvasRef.current, cameraVideo: videoRef.current }), [])
 
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach((track) => track.stop())
@@ -78,6 +82,7 @@ function ImageTracker({ game, preview = false, theme }) {
     async function prepareScripts() {
       try {
         delete window.BoomTechImageTracker
+        let usingLegacy = false
         for (const url of [assets.opencvUrl, assets.arCameraUrl, assets.trackerUrl]) {
           const script = await loadScript(url)
           loaded.push(script)
@@ -86,7 +91,15 @@ function ImageTracker({ game, preview = false, theme }) {
             return
           }
         }
+        if (typeof window.BoomTechImageTracker?.start !== 'function') {
+          loaded.push(await loadScript('/legacy-image-tracker-bridge.js'))
+          usingLegacy = true
+        }
+        if (typeof window.BoomTechImageTracker?.start !== 'function') {
+          throw new Error('This game is missing its image-tracking setup. Please contact the site administrator.')
+        }
         if (active) {
+          setLegacyTracker(usingLegacy)
           setScriptsReady(true)
           setMessage('Waiting for the game to finish loading...')
         }
@@ -134,9 +147,11 @@ function ImageTracker({ game, preview = false, theme }) {
 
   return (
     <main data-theme={theme} className="image-tracker-page fixed inset-0 overflow-hidden bg-[#111216] text-white">
-      <video aria-label="Image tracker camera" autoPlay className={`absolute inset-0 h-full w-full object-cover ${cameraState === 'ready' ? '' : 'invisible'}`} muted playsInline ref={videoRef} />
-      {!preview && cameraState === 'ready' && <div className="absolute inset-0">
-        <UnityPlayer build={game.activeBuild} game={game} onReady={onUnityReady} transparent />
+      {targetImageUrl && <imagetarget hidden id={game.title} src={resolveAssetUrl(targetImageUrl)} />}
+      <video aria-label="Image tracker camera" autoPlay className={`absolute inset-0 ${cameraState === 'ready' && !legacyTracker ? 'h-full w-full object-cover' : 'pointer-events-none size-px opacity-0'}`} id="webcam-video" muted playsInline ref={videoRef} />
+      {!preview && legacyTracker && <canvas className="absolute inset-0 h-full w-full object-cover" id="video-canvas" ref={videoCanvasRef} />}
+      {!preview && cameraState === 'ready' && scriptsReady && <div className="absolute inset-0">
+        <UnityPlayer build={game.activeBuild} game={game} onBeforeLoad={prepareTracker} onReady={onUnityReady} transparent />
       </div>}
 
       <header className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 bg-black/55 px-5 py-5 sm:px-8">

@@ -235,6 +235,7 @@ function GameManager() {
           </div>
           {form.viewerType !== 'basic' && <div className={assetTab === 'scripts' ? 'space-y-4' : 'hidden'}>
             <p className="text-sm text-slate-400">{form.viewerType === 'image' ? 'Image Tracker' : 'World Tracker'} scripts</p>
+            {form.viewerType === 'image' && <Field label="Target image"><input key={`${fileKey}-targetImage`} accept=".png,.jpg,.jpeg,.webp" className={`${inputClass} asset-file-input`} onChange={(event) => setFiles({ ...files, targetImage: event.target.files[0] })} type="file" />{editingId && games.find((game) => game._id === editingId)?.assets?.targetImageUrl && <p className="mt-2 text-xs text-slate-400">A target image is saved for this game.</p>}</Field>}
             {[['arCamera', 'AR Camera JavaScript'], ['tracker', `${form.viewerType === 'image' ? 'Image' : 'World'} Tracker JavaScript`], ['opencv', 'OpenCV JavaScript']].map(([field, label]) => <Field key={field} label={label}><input key={`${fileKey}-${field}`} accept=".js" className={`${inputClass} asset-file-input`} onChange={(event) => setFiles({ ...files, [field]: event.target.files[0] })} type="file" /></Field>)}
           </div>}
         </div>
