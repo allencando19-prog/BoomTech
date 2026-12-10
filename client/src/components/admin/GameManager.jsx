@@ -4,6 +4,7 @@ import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from '
 import GameQRCode from './GameQRCode.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
+import { formatDateTime } from '../../utils/dateTime.js'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', activeBuildId: '', status: 'draft' }
 const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#ffd447', emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '' }
@@ -15,7 +16,7 @@ const relativeTime = (value) => {
   if (seconds < 86400) return `${Math.floor(seconds / 3600)} hours ago`
   return `${Math.floor(seconds / 86400)} days ago`
 }
-const formattedTime = (value) => value ? new Date(value).toLocaleString() : 'Unknown'
+const formattedTime = (value) => formatDateTime(value)
 
 function GameManager() {
   const [games, setGames] = useState([])

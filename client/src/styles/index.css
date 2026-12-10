@@ -419,7 +419,7 @@ select {
 
 .dashboard-page .play-table { background: #18191e; }
 .dashboard-page .play-table th,
-.dashboard-page .play-table td { padding: 0.9rem 1rem; }
+.dashboard-page .play-table td { padding: 0.65rem 0.75rem; }
 .dashboard-page .play-table th { border-bottom: 1px solid rgb(255 255 255 / 10%); color: #94a3b8; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
 .dashboard-page .play-table tbody tr + tr { border-top: 1px solid rgb(255 255 255 / 8%); }
 .dashboard-page .play-table tbody tr:hover { background: rgb(255 212 71 / 4%); }
