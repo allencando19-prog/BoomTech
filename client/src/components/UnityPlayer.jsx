@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { recordPlay, resolveAssetUrl } from '../services/content.js'
 
-function UnityPlayer({ build, game, onReady, transparent = false }) {
+function UnityPlayer({ build, game, onBeforeLoad, onReady, transparent = false }) {
   const canvasRef = useRef(null)
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')
@@ -18,6 +18,7 @@ function UnityPlayer({ build, game, onReady, transparent = false }) {
         return
       }
       try {
+        await onBeforeLoad?.(canvasRef.current)
         unityInstance = await window.createUnityInstance(
           canvasRef.current,
           {
@@ -50,7 +51,7 @@ function UnityPlayer({ build, game, onReady, transparent = false }) {
       script.remove()
       if (unityInstance?.Quit) unityInstance.Quit().catch(() => {})
     }
-  }, [build, game, onReady])
+  }, [build, game, onBeforeLoad, onReady])
 
   const assets = game.assets || {}
   const alignment = { top: 'items-start', center: 'items-center', bottom: 'items-end' }[assets.alignment] || 'items-center'

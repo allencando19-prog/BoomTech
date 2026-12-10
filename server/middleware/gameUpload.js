@@ -4,7 +4,7 @@ const path = require("node:path");
 const multer = require("multer");
 const { uploadDirectory } = require("../config/uploads");
 
-const fields = { logo: ".png,.jpg,.jpeg,.webp", arCamera: ".js", tracker: ".js", opencv: ".js" };
+const fields = { logo: ".png,.jpg,.jpeg,.webp", targetImage: ".png,.jpg,.jpeg,.webp", arCamera: ".js", tracker: ".js", opencv: ".js" };
 const upload = multer({
   storage: multer.diskStorage({
     destination(req, _file, cb) {
