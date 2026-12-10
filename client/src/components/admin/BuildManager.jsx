@@ -163,7 +163,6 @@ function BuildManager() {
   }
 
   async function handleDelete(build) {
-    const game = games.find((item) => item._id === build.gameId)
     setError('')
     setSuccess('')
     try {

@@ -25,6 +25,7 @@ function ImageTracker({ game, preview = false, theme }) {
   const [unityInstance, setUnityInstance] = useState(null)
   const [message, setMessage] = useState(preview ? 'Preview the camera and page layout before uploading game files.' : 'Start the camera to scan an image target.')
   const [error, setError] = useState('')
+  const [cameraDenied, setCameraDenied] = useState(false)
   const assets = game.assets || {}
   const missingScripts = !assets.arCameraUrl || !assets.trackerUrl || !assets.opencvUrl
   const onUnityReady = useCallback((instance) => setUnityInstance(instance), [])
@@ -37,6 +38,7 @@ function ImageTracker({ game, preview = false, theme }) {
     if (cameraState !== 'idle') return
     setCameraState('requesting')
     setError('')
+    setCameraDenied(false)
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access requires HTTPS or localhost.')
       const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } })
@@ -48,7 +50,13 @@ function ImageTracker({ game, preview = false, theme }) {
       streamRef.current?.getTracks().forEach((track) => track.stop())
       streamRef.current = null
       setCameraState('idle')
-      setError(cameraError?.message || 'The camera could not be started.')
+      const denied = cameraError?.name === 'NotAllowedError' || cameraError?.name === 'PermissionDeniedError'
+      setCameraDenied(denied)
+      setError(denied
+        ? 'Camera access was blocked. Allow it in your browser settings, then try again.'
+        : cameraError?.name === 'NotFoundError'
+          ? 'We couldn’t find a camera on this device. Connect one and try again.'
+          : cameraError?.message || 'We couldn’t start your camera. Please try again.')
     }
   }
 
@@ -125,7 +133,7 @@ function ImageTracker({ game, preview = false, theme }) {
   }, [game, preview, scriptsReady, unityInstance])
 
   return (
-    <main data-theme={theme} className="fixed inset-0 overflow-hidden bg-[#111216] text-white">
+    <main data-theme={theme} className="image-tracker-page fixed inset-0 overflow-hidden bg-[#111216] text-white">
       <video aria-label="Image tracker camera" autoPlay className={`absolute inset-0 h-full w-full object-cover ${cameraState === 'ready' ? '' : 'invisible'}`} muted playsInline ref={videoRef} />
       {!preview && cameraState === 'ready' && <div className="absolute inset-0">
         <UnityPlayer build={game.activeBuild} game={game} onReady={onUnityReady} transparent />
@@ -143,12 +151,12 @@ function ImageTracker({ game, preview = false, theme }) {
         <div className="w-full max-w-lg text-center">
           <div className="mx-auto mb-6 grid size-14 place-items-center rounded-2xl bg-[#ffd447]/10 text-2xl text-[#ffd447]" aria-hidden="true">◎</div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ffd447]">{preview ? 'Admin preview' : 'Image tracker'}</p>
-          <h2 className="mt-3 text-2xl font-semibold text-white sm:text-3xl">{cameraState === 'granted' ? 'Ready to begin' : 'Camera access needed'}</h2>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-300">{cameraState === 'granted' ? 'Your camera is ready. Start the experience to view it full screen.' : 'This experience uses your device camera to recognize an image target. Your browser will ask for permission.'}</p>
+          <h2 className="mt-3 text-2xl font-semibold text-white sm:text-3xl">{cameraState === 'granted' ? 'Ready to begin' : cameraDenied ? 'Let’s get your camera working' : 'Camera access needed'}</h2>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-300">{cameraState === 'granted' ? 'Your camera is ready. Start the experience to view it full screen.' : cameraDenied ? 'This experience needs your camera to find the image target. Check the camera icon beside the address bar to allow access.' : 'This experience uses your device camera to recognize an image target. Your browser will ask for permission.'}</p>
           {cameraState === 'granted' ? (
             <button className="mt-7 w-full max-w-xs rounded-xl bg-[#ffd447] px-6 py-3.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174]" onClick={startExperience} type="button">Start experience</button>
           ) : (
-            <button className="mt-7 w-full max-w-xs rounded-xl bg-[#ffd447] px-6 py-3.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={cameraState === 'requesting'} onClick={allowCamera} type="button">{cameraState === 'requesting' ? 'Waiting for permission...' : 'Allow access'}</button>
+            <button className="mt-7 w-full max-w-xs rounded-xl bg-[#ffd447] px-6 py-3.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={cameraState === 'requesting'} onClick={allowCamera} type="button">{cameraState === 'requesting' ? 'Waiting for permission...' : cameraDenied ? 'Try camera again' : 'Allow access'}</button>
           )}
           {error && <p className="mt-4 text-sm text-rose-300" role="alert">{error}</p>}
           {preview && <p className="mt-5 text-xs text-slate-400">Preview mode shows the camera without loading Unity or tracker scripts.</p>}

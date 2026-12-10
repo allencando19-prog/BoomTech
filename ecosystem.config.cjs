@@ -19,6 +19,7 @@ module.exports = {
       env_staging: {
         NODE_ENV: "production",
         PORT: "5000",
+        UPLOAD_DIR: `${appBase}/shared/uploads`,
       },
     },
   ],

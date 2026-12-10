@@ -21,7 +21,8 @@ const upload = multer({
   limits: { fileSize: 20 * 1024 * 1024 },
   fileFilter(_req, file, cb) {
     const allowed = fields[file.fieldname]?.split(",");
-    cb(allowed?.some((suffix) => file.originalname.toLowerCase().endsWith(suffix)) ? null : new Error("Invalid game asset file."));
+    const valid = allowed?.some((suffix) => file.originalname.toLowerCase().endsWith(suffix));
+    cb(valid ? null : new Error("Invalid game asset file."), valid);
   },
 }).fields(Object.keys(fields).map((name) => ({ name, maxCount: 1 })));
 
