@@ -200,7 +200,7 @@ function GameManager() {
           <textarea className={`${inputClass} min-h-24 resize-y`} maxLength={500} onChange={(event) => setForm({ ...form, description: event.target.value })} value={form.description} />
         </Field>
         <Field label="Viewer category">
-          <ManagementSelect onChange={(viewerType) => setForm({ ...form, viewerType })} options={[{ value: 'basic', label: 'Basic viewer' }, { value: 'image', label: 'Image target' }, { value: 'world', label: 'World tracker' }]} value={form.viewerType} />
+          <ManagementSelect onChange={(viewerType) => setForm({ ...form, viewerType })} options={[{ value: 'basic', label: 'Basic viewer' }, { value: 'image', label: 'Image tracker' }, { value: 'world', label: 'World tracker' }]} value={form.viewerType} />
         </Field>
         {editingId && (
           <Field label="Build">
@@ -258,7 +258,7 @@ function GameManager() {
               <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#ffd447]/10 text-lg font-bold text-[#ffe58a]">G</div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game.title}</h3><StatusBadge value={game.status} /></div>
-                <p className="mt-1 text-sm capitalize text-slate-400">{game.viewerType} viewer</p>
+                <p className="mt-1 text-sm capitalize text-slate-400">{game.viewerType === 'image' ? 'Image tracker' : `${game.viewerType} viewer`}</p>
                 <p className="mt-1 text-xs text-slate-500">{activeBuild ? `Active build: ${activeBuild.version}` : 'No active build'}</p>
                 <p className="mt-2 text-xs text-slate-500">Created: {formattedTime(game.createdAt)} · Last updated: {formattedTime(game.updatedAt)}</p>
               </div>
