@@ -25,6 +25,7 @@ function UnityPlayer({ build, game, onBeforeLoad, onReady, transparent = false }
             dataUrl: resolveAssetUrl(build.dataUrl),
             frameworkUrl: resolveAssetUrl(build.frameworkUrl),
             codeUrl: resolveAssetUrl(build.wasmUrl),
+            ...(build.streamingAssetsUrl ? { streamingAssetsUrl: resolveAssetUrl(build.streamingAssetsUrl) } : {}),
             companyName: 'BoomTech',
             productName: game.title,
             productVersion: build.version,

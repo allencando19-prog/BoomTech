@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createBuild, deleteBuild, getAdminGames, getBuilds, updateBuild } from '../../services/content.js'
+import { createBuild, deleteBuild, getAdminGames, getBuilds, resolveAssetUrl, updateBuild } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge, UploadedFileStatus } from './AdminUi.jsx'
 import EditorDialog from './EditorDialog.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
@@ -56,11 +56,27 @@ function BuildFilePicker({ extension, file, onChange, onError, optional, savedUr
   </div>
 }
 
+function StreamingAssetsPicker({ files, onChange, savedAssets }) {
+  const inputRef = useRef(null)
+  return <div>
+    <p className="text-sm font-medium text-slate-300">Streaming Assets (optional)</p>
+    <div className="build-file-field mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-sm text-white">
+      <button className="build-file-button shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-sm font-semibold hover:border-[#ffd447]/40 hover:text-[#ffe58a]" onClick={() => inputRef.current?.click()} type="button">Choose files</button>
+      <span className="min-w-0 truncate text-slate-300">{files.length ? `${files.length} selected` : savedAssets?.length ? `${savedAssets.length} saved` : 'No files selected'}</span>
+    </div>
+    <input accept=".mp4,.webm,.m4v,.mov,.ogv,.mpg,.mpeg" hidden multiple onChange={(event) => onChange(Array.from(event.target.files || []))} ref={inputRef} tabIndex={-1} type="file" />
+    {files.length > 0 && <p className="mt-2 text-xs text-slate-300">{files.map((file) => file.name).join(', ')}</p>}
+    {files.length === 0 && savedAssets?.length > 0 && <div className="mt-2 space-y-1 text-xs text-slate-400">{savedAssets.map((asset) => <div key={asset.path}><a className="text-sky-300 hover:underline" download={asset.path} href={resolveAssetUrl(asset.url)}>{asset.path}</a></div>)}</div>}
+    <p className="mt-2 text-xs leading-5 text-slate-500">Video files are served from this Unity build’s StreamingAssets folder using their original filenames. Uploading new files replaces the saved Streaming Assets files.</p>
+  </div>
+}
+
 function BuildManager() {
   const [builds, setBuilds] = useState([])
   const [games, setGames] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [files, setFiles] = useState({})
+  const [streamingAssetFiles, setStreamingAssetFiles] = useState([])
   const [editingId, setEditingId] = useState(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -105,6 +121,7 @@ function BuildManager() {
   function resetForm() {
     setForm(emptyForm)
     setFiles({})
+    setStreamingAssetFiles([])
     setEditingId(null)
     setFormKey((key) => key + 1)
   }
@@ -126,6 +143,7 @@ function BuildManager() {
   function editBuild(build) {
     setForm({ gameId: build.gameId, version: build.version, description: build.description || '', status: build.status })
     setFiles({})
+    setStreamingAssetFiles([])
     setEditingId(build._id)
     setError('')
     setSuccess('')
@@ -146,6 +164,7 @@ function BuildManager() {
       const payload = new FormData()
       Object.entries(form).forEach(([field, value]) => payload.append(field, value))
       Object.entries(files).forEach(([field, file]) => { if (file) payload.append(field, file) })
+      streamingAssetFiles.forEach((file) => payload.append('streamingAssets', file, file.name))
       if (editingId) {
         await updateBuild(editingId, payload)
         setSuccess('Build updated successfully.')
@@ -210,7 +229,8 @@ function BuildManager() {
             <BuildFilePicker extension={extension} file={files[field]} key={field} onChange={(file) => setFiles((current) => ({ ...current, [field]: file }))} onError={setError} optional={Boolean(editingId)} savedUrl={editingBuild?.[`${field.replace('File', '')}Url`]} />
           ))}
         </div>
-        {editingId && <p className="text-xs text-slate-500">Leave a file empty to keep the currently uploaded file.</p>}
+        {editingId && <p className="text-xs text-slate-500">Leave a file empty to keep the currently uploaded file and Streaming Assets.</p>}
+        <StreamingAssetsPicker files={streamingAssetFiles} onChange={setStreamingAssetFiles} savedAssets={editingBuild?.streamingAssets} />
         <div className="flex items-center gap-3 pt-1">
           <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={saving} type="submit">{saving ? 'Saving…' : editingId ? 'Save changes' : 'Upload build'}</button>
           <button className="dismiss-action-button rounded-xl px-4 py-2.5 text-sm text-slate-400 hover:text-white" disabled={saving} onClick={closeEditor} type="button">Cancel</button>
@@ -230,7 +250,7 @@ function BuildManager() {
               <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#ffd447]/10 font-bold text-[#ffe58a]">{build.version}</div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game?.title || 'Deleted game'}</h3><StatusBadge value={build.status} /></div>
-                <p className="mt-1 text-sm text-slate-400">Unity WebGL · 4 build files{[build.dataUrl, build.wasmUrl, build.frameworkUrl, build.loaderUrl].some((url) => url?.endsWith('.br')) ? ' · Brotli compressed' : ''}{build.brUrl ? ' · legacy .br attachment' : ''}</p>
+                <p className="mt-1 text-sm text-slate-400">Unity WebGL · 4 build files{[build.dataUrl, build.wasmUrl, build.frameworkUrl, build.loaderUrl].some((url) => url?.endsWith('.br')) ? ' · Brotli compressed' : ''}{build.brUrl ? ' · legacy .br attachment' : ''}{build.streamingAssets?.length ? ` · ${build.streamingAssets.length} Streaming Assets files` : ''}</p>
                 {build.description && <p className="mt-1 truncate text-xs text-slate-500">{build.description}</p>}
                 <p className="mt-2 text-xs text-slate-500">Created: {formatDateTime(build.createdAt)} · Last updated: {formatDateTime(build.updatedAt)}</p>
               </div>

@@ -23,8 +23,16 @@ function uploadedData(req) {
   );
 }
 
-function removeUploads(data) {
+function uploadedStreamingAssets(req) {
+  return (req.files?.streamingAssets || []).map((file) => ({
+    path: file.streamingRelativePath,
+    url: uploadUrl(file.path),
+  }));
+}
+
+function removeUploads(data, streamingAssets = []) {
   for (const field of fileFields) removeStoredFile(data[field]);
+  for (const asset of streamingAssets) removeStoredFile(asset.url);
 }
 
 function buildData(body = {}) {
@@ -47,24 +55,25 @@ router.get("/", async (_req, res) => {
 
 router.post("/", buildUpload, async (req, res) => {
   const files = uploadedData(req);
+  const streamingAssets = uploadedStreamingAssets(req);
   const data = buildData(req.body);
   let createdBuild;
   if (!mongoose.isValidObjectId(data.gameId)) {
-    removeUploads(files);
+    removeUploads(files, streamingAssets);
     return res.status(400).json({ message: "Select a valid game." });
   }
   if (!data.version || ["dataUrl", "wasmUrl", "frameworkUrl", "loaderUrl"].some((field) => !files[field])) {
-    removeUploads(files);
+    removeUploads(files, streamingAssets);
     return res.status(400).json({ message: "Version and all four Unity build files are required." });
   }
 
   try {
     const game = await Game.findById(data.gameId);
     if (!game) {
-      removeUploads(files);
+      removeUploads(files, streamingAssets);
       return res.status(400).json({ message: "The selected game no longer exists." });
     }
-    createdBuild = await Build.create({ ...data, ...files, createdBy: req.admin.id });
+    createdBuild = await Build.create({ ...data, ...files, ...(streamingAssets.length ? { streamingAssets, streamingAssetsUrl: req.streamingAssetsUrl } : {}), createdBy: req.admin.id });
     if (createdBuild.status === "ready" && !game.activeBuildId) {
       game.activeBuildId = createdBuild._id;
       await game.save();
@@ -72,7 +81,7 @@ router.post("/", buildUpload, async (req, res) => {
     return res.status(201).json({ build: createdBuild });
   } catch (error) {
     if (createdBuild) await createdBuild.deleteOne().catch(() => {});
-    removeUploads(files);
+    removeUploads(files, streamingAssets);
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: "Check the build details and try again." });
     }
@@ -83,40 +92,49 @@ router.post("/", buildUpload, async (req, res) => {
 
 router.patch("/:id", buildUpload, async (req, res) => {
   const files = uploadedData(req);
+  const streamingAssets = uploadedStreamingAssets(req);
   if (!mongoose.isValidObjectId(req.params.id)) {
-    removeUploads(files);
+    removeUploads(files, streamingAssets);
     return res.status(404).json({ message: "Build not found." });
   }
 
   try {
     const build = await Build.findById(req.params.id);
     if (!build) {
-      removeUploads(files);
+      removeUploads(files, streamingAssets);
       return res.status(404).json({ message: "Build not found." });
     }
     const data = buildData(req.body);
     const nextGameId = data.gameId || build.gameId;
     if (!mongoose.isValidObjectId(nextGameId) || !(await Game.exists({ _id: nextGameId }))) {
-      removeUploads(files);
+      removeUploads(files, streamingAssets);
       return res.status(400).json({ message: "Select a valid game." });
     }
 
     const activeGame = await Game.findOne({ activeBuildId: build._id });
     const movingGame = String(nextGameId) !== String(build.gameId);
     if (activeGame && (movingGame || (data.status && data.status !== "ready"))) {
-      removeUploads(files);
+      removeUploads(files, streamingAssets);
       return res.status(400).json({ message: "Choose another active build for this game before changing this build." });
     }
 
     const previousFiles = Object.fromEntries(fileFields.map((field) => [field, build[field]]));
+    const previousStreamingAssets = build.streamingAssets || [];
     Object.assign(build, data, files);
+    if (streamingAssets.length) {
+      build.streamingAssets = streamingAssets;
+      build.streamingAssetsUrl = req.streamingAssetsUrl;
+    }
     await build.save();
     for (const field of fileFields) {
       if (files[field]) removeStoredFile(previousFiles[field]);
     }
+    if (streamingAssets.length) {
+      for (const asset of previousStreamingAssets) removeStoredFile(asset.url);
+    }
     return res.json({ build });
   } catch (error) {
-    removeUploads(files);
+    removeUploads(files, streamingAssets);
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: "Check the build details and try again." });
     }

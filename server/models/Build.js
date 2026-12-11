@@ -15,6 +15,8 @@ const buildSchema = new mongoose.Schema(
     frameworkUrl: { type: String, required: true },
     loaderUrl: { type: String, required: true },
     brUrl: { type: String, default: "" },
+    streamingAssetsUrl: { type: String, default: "" },
+    streamingAssets: [{ path: { type: String, required: true }, url: { type: String, required: true } }],
     status: {
       type: String,
       enum: ["draft", "ready", "archived"],
