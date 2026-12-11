@@ -4,7 +4,7 @@ const path = require("node:path");
 const multer = require("multer");
 const { uploadDirectory } = require("../config/uploads");
 
-const fields = { logo: ".png,.jpg,.jpeg,.webp", targetImage: ".png,.jpg,.jpeg,.webp", arCamera: ".js", tracker: ".js", opencv: ".js" };
+const fields = { logo: ".png,.jpg,.jpeg,.webp", targetImage: ".png,.jpg,.jpeg,.webp", targetImages: ".png,.jpg,.jpeg,.webp", arCamera: ".js", tracker: ".js", opencv: ".js" };
 const upload = multer({
   storage: multer.diskStorage({
     destination(req, _file, cb) {
@@ -15,7 +15,7 @@ const upload = multer({
     },
     filename(_req, file, cb) {
       const extension = path.extname(file.originalname).toLowerCase();
-      cb(null, `${file.fieldname}${extension}`);
+      cb(null, file.fieldname === "targetImages" ? `${crypto.randomUUID()}${extension}` : `${file.fieldname}${extension}`);
     },
   }),
   limits: { fileSize: 20 * 1024 * 1024 },
@@ -24,7 +24,7 @@ const upload = multer({
     const valid = allowed?.some((suffix) => file.originalname.toLowerCase().endsWith(suffix));
     cb(valid ? null : new Error("Invalid game asset file."), valid);
   },
-}).fields(Object.keys(fields).map((name) => ({ name, maxCount: 1 })));
+}).fields(Object.keys(fields).map((name) => ({ name, maxCount: name === "targetImages" ? 20 : 1 })));
 
 function gameUpload(req, res, next) {
   upload(req, res, (error) => {

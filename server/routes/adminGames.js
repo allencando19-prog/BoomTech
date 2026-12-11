@@ -9,9 +9,10 @@ const { uploadUrl, removeStoredFile } = require("../config/uploads");
 const router = express.Router();
 const allowedFields = ["title", "description", "viewerType", "activeBuildId", "status"];
 const assetFiles = { logo: "logoUrl", targetImage: "targetImageUrl", arCamera: "arCameraUrl", tracker: "trackerUrl", opencv: "opencvUrl" };
-const assetFields = ["backgroundColor", "alignment", "fillColor", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText"];
+const assetFields = ["backgroundColor", "alignment", "fillColor", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText", "targetImageName"];
 const hexColor = /^#[0-9a-fA-F]{6}$/;
 const slugify = (title) => title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const targetName = (filename) => filename.replace(/\.[^.]+$/, "").replace(/_/g, " ");
 
 function assetData(req) {
   const body = req.body.assets || {};
@@ -23,15 +24,27 @@ function assetData(req) {
   for (const [field, urlField] of Object.entries(assetFiles)) {
     if (req.files?.[field]?.[0]) assets[urlField] = uploadUrl(req.files[field][0].path);
   }
+  if (req.files?.targetImage?.[0] && !assets.targetImageName?.trim()) {
+    assets.targetImageName = targetName(req.files.targetImage[0].originalname);
+  }
+  if (req.files?.targetImages?.length) {
+    assets.targetImages = req.files.targetImages.map((file) => ({
+      name: targetName(file.originalname),
+      url: uploadUrl(file.path),
+    }));
+  }
   return assets;
 }
 
 function cleanupNewAssets(assets) {
   for (const field of Object.values(assetFiles)) removeStoredFile(assets[field]);
+  for (const target of assets.targetImages || []) removeStoredFile(target.url);
 }
 
 function invalidAssets(assets) {
-  return ["backgroundColor", "fillColor", "emptyColor"].some((field) => assets[field] !== undefined && !hexColor.test(assets[field]));
+  return ["backgroundColor", "fillColor", "emptyColor"].some((field) => assets[field] !== undefined && !hexColor.test(assets[field]))
+    || new Set((assets.targetImages || []).map((target) => target.name.toLowerCase())).size !== (assets.targetImages || []).length
+    || Boolean(assets.targetImageUrl && assets.targetImages?.length);
 }
 
 async function uniqueSlug(title, exceptId) {
@@ -125,6 +138,13 @@ router.patch("/:id", gameUpload, async (req, res) => {
     }
 
     const replaced = Object.values(assetFiles).map((field) => assets[field] && game.assets?.[field]).filter(Boolean);
+    if (assets.targetImages) {
+      replaced.push(...(game.assets?.targetImages || []).map((target) => target.url), game.assets?.targetImageUrl);
+      assets.targetImageUrl = "";
+    } else if (assets.targetImageUrl) {
+      replaced.push(...(game.assets?.targetImages || []).map((target) => target.url));
+      assets.targetImages = [];
+    }
     if (!game.slug || (data.title !== undefined && data.title !== game.title)) game.slug = await uniqueSlug(data.title || game.title, game._id);
     Object.assign(game, data);
     Object.assign(game.assets, assets);
@@ -151,6 +171,7 @@ router.delete("/:id", async (req, res) => {
     if (!game) return res.status(404).json({ message: "Game not found." });
     const builds = await Build.find({ gameId: game._id });
     for (const field of Object.values(assetFiles)) removeStoredFile(game.assets?.[field]);
+    for (const target of game.assets?.targetImages || []) removeStoredFile(target.url);
     for (const build of builds) removeBuildFiles(build);
     await Build.deleteMany({ gameId: game._id });
     await game.deleteOne();
