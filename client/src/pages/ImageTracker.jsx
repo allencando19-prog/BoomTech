@@ -31,7 +31,9 @@ function ImageTracker({ game, preview = false, theme }) {
   const [cameraDenied, setCameraDenied] = useState(false)
   const assets = game.assets || {}
   const missingScripts = !assets.arCameraUrl || !assets.trackerUrl || !assets.opencvUrl
-  const targetImageUrl = assets.targetImageUrl || (game.slug === 'selecta' ? '/targets/selecta.jpg' : '')
+  const targetImageUrl = game.slug === 'selecta' && !assets.targetImageName
+    ? '/targets/selecta.jpg'
+    : assets.targetImageUrl || (game.slug === 'selecta' ? '/targets/selecta.jpg' : '')
   const targetImages = assets.targetImages?.length
     ? assets.targetImages
     : targetImageUrl ? [{ name: assets.targetImageName || game.title, url: targetImageUrl }] : []
