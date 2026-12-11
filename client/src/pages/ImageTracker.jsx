@@ -31,6 +31,9 @@ function ImageTracker({ game, preview = false, theme }) {
   const assets = game.assets || {}
   const missingScripts = !assets.arCameraUrl || !assets.trackerUrl || !assets.opencvUrl
   const targetImageUrl = assets.targetImageUrl || (game.slug === 'selecta' ? '/targets/selecta.jpg' : '')
+  const targetImages = assets.targetImages?.length
+    ? assets.targetImages
+    : targetImageUrl ? [{ name: assets.targetImageName || game.title, url: targetImageUrl }] : []
   const onUnityReady = useCallback((instance) => setUnityInstance(instance), [])
   const prepareTracker = useCallback((canvas) => window.BoomTechImageTracker?.prepare?.({ canvas, videoCanvas: videoCanvasRef.current, cameraVideo: videoRef.current }), [])
 
@@ -147,7 +150,7 @@ function ImageTracker({ game, preview = false, theme }) {
 
   return (
     <main data-theme={theme} className="image-tracker-page fixed inset-0 overflow-hidden bg-[#111216] text-white">
-      {targetImageUrl && <imagetarget hidden id={game.title} src={resolveAssetUrl(targetImageUrl)} />}
+      {targetImages.map((target) => <imagetarget hidden id={target.name} key={target.url} src={resolveAssetUrl(target.url)} />)}
       <video aria-label="Image tracker camera" autoPlay className={`absolute inset-0 ${cameraState === 'ready' && !legacyTracker ? 'h-full w-full object-cover' : 'pointer-events-none size-px opacity-0'}`} id="webcam-video" muted playsInline ref={videoRef} />
       {!preview && legacyTracker && <canvas className="absolute inset-0 h-full w-full object-cover" id="video-canvas" ref={videoCanvasRef} />}
       {!preview && cameraState === 'ready' && scriptsReady && <div className="absolute inset-0">

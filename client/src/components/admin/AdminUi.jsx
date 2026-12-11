@@ -1,5 +1,15 @@
+import { resolveAssetUrl } from '../../services/content.js'
+
 export const inputClass = 'mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3.5 py-3 text-sm text-white outline-none transition placeholder:text-slate-600 focus:border-[#ffd447]/60 focus:ring-2 focus:ring-[#ffd447]/10'
 export const panelClass = 'rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6'
+
+export function UploadedFileStatus({ file, savedUrl }) {
+  if (file) return <span className="min-w-0 truncate text-slate-300" title={file.name}>New: {file.name}</span>
+  if (!savedUrl) return <span className="text-slate-400">No file selected</span>
+
+  const name = decodeURIComponent(savedUrl.split('/').pop())
+  return <span className="min-w-0 truncate text-slate-300">Saved: <a className="text-[#ffd447] underline-offset-2 hover:underline" download={name} href={resolveAssetUrl(savedUrl)} title={`Download ${name}`}>{name}</a></span>
+}
 
 export function Field({ children, label }) {
   return (

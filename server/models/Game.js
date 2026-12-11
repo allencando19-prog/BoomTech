@@ -21,6 +21,8 @@ const gameSchema = new mongoose.Schema(
       trackerUrl: { type: String, default: "" },
       opencvUrl: { type: String, default: "" },
       targetImageUrl: { type: String, default: "" },
+      targetImageName: { type: String, trim: true, maxlength: 100, default: "" },
+      targetImages: [{ name: { type: String, required: true }, url: { type: String, required: true } }],
     },
     viewerType: {
       type: String,

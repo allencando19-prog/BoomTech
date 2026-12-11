@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createBuild, deleteBuild, getAdminGames, getBuilds, updateBuild } from '../../services/content.js'
-import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
+import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge, UploadedFileStatus } from './AdminUi.jsx'
 import EditorDialog from './EditorDialog.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
@@ -14,7 +14,7 @@ const fileInputs = [
   ['loaderFile', '.loader.js'],
 ]
 
-function BuildFilePicker({ extension, file, onChange, onError, optional }) {
+function BuildFilePicker({ extension, file, onChange, onError, optional, savedUrl }) {
   const inputRef = useRef(null)
 
   function selectFile(selected) {
@@ -50,7 +50,7 @@ function BuildFilePicker({ extension, file, onChange, onError, optional }) {
     <p className="text-sm font-medium text-slate-300">{extension} file{optional ? ' (optional)' : ''}</p>
     <div className="build-file-field mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-sm text-white">
       <button className="build-file-button shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-sm font-semibold hover:border-[#ffd447]/40 hover:text-[#ffe58a]" onClick={openPicker} type="button">Choose file</button>
-      <span className="min-w-0 truncate text-slate-400">{file?.name || 'No file chosen'}</span>
+      <UploadedFileStatus file={file} savedUrl={savedUrl} />
     </div>
     <input accept={`${extension},.br`} hidden onChange={(event) => selectFile(event.target.files[0])} ref={inputRef} tabIndex={-1} type="file" />
   </div>
@@ -176,6 +176,8 @@ function BuildManager() {
     }
   }
 
+  const editingBuild = builds.find((build) => build._id === editingId)
+
   return (
     <div>
       {deleteTarget && <ConfirmDialog message={`Delete ${games.find((game) => game._id === deleteTarget.gameId)?.title || 'game'} build ${deleteTarget.version}? This cannot be undone.`} onClose={() => setDeleteTarget(null)} onConfirm={() => handleDelete(deleteTarget)} title="Delete build?" />}
@@ -205,7 +207,7 @@ function BuildManager() {
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           {fileInputs.map(([field, extension]) => (
-            <BuildFilePicker extension={extension} file={files[field]} key={field} onChange={(file) => setFiles((current) => ({ ...current, [field]: file }))} onError={setError} optional={Boolean(editingId)} />
+            <BuildFilePicker extension={extension} file={files[field]} key={field} onChange={(file) => setFiles((current) => ({ ...current, [field]: file }))} onError={setError} optional={Boolean(editingId)} savedUrl={editingBuild?.[`${field.replace('File', '')}Url`]} />
           ))}
         </div>
         {editingId && <p className="text-xs text-slate-500">Leave a file empty to keep the currently uploaded file.</p>}

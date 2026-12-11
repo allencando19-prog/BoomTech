@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createGame, deleteGame, getAdminGames, getBuilds, resolveAssetUrl, updateGame } from '../../services/content.js'
-import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from './AdminUi.jsx'
+import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge, UploadedFileStatus } from './AdminUi.jsx'
 import GameQRCode from './GameQRCode.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
 import { formatDateTime } from '../../utils/dateTime.js'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', activeBuildId: '', status: 'draft' }
-const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#ffd447', emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '' }
+const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#ffd447', emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '', targetImageName: '' }
 const slugify = (value) => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const relativeTime = (value) => {
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000))
@@ -18,12 +18,25 @@ const relativeTime = (value) => {
 }
 const formattedTime = (value) => formatDateTime(value)
 
+function GameFilePicker({ accept, file, label, onChange, savedUrl }) {
+  const inputRef = useRef(null)
+  return <div>
+    <p className="text-sm font-medium text-slate-300">{label}</p>
+    <div className="build-file-field mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-sm text-white">
+      <button className="build-file-button shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-sm font-semibold hover:border-[#ffd447]/40 hover:text-[#ffe58a]" onClick={() => inputRef.current?.click()} type="button">Choose file</button>
+      <UploadedFileStatus file={file} savedUrl={savedUrl} />
+    </div>
+    <input accept={accept} hidden onChange={(event) => onChange(event.target.files[0])} ref={inputRef} tabIndex={-1} type="file" />
+  </div>
+}
+
 function GameManager() {
   const [games, setGames] = useState([])
   const [builds, setBuilds] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [assets, setAssets] = useState(emptyAssets)
   const [files, setFiles] = useState({})
+  const [targetFiles, setTargetFiles] = useState([])
   const [tab, setTab] = useState('details')
   const [assetTab, setAssetTab] = useState('loading')
   const [fileKey, setFileKey] = useState(0)
@@ -72,7 +85,8 @@ function GameManager() {
     () => builds.filter((build) => build.gameId === editingId && build.status === 'ready').sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
     [builds, editingId],
   )
-  const savedLogoUrl = games.find((game) => game._id === editingId)?.assets?.logoUrl
+  const savedAssets = games.find((game) => game._id === editingId)?.assets || {}
+  const savedLogoUrl = savedAssets.logoUrl
 
   useEffect(() => {
     if (!editorOpen) return undefined
@@ -87,6 +101,7 @@ function GameManager() {
     setForm(emptyForm)
     setAssets(emptyAssets)
     setFiles({})
+    setTargetFiles([])
     setFileKey((key) => key + 1)
     setTab('details')
     setAssetTab('loading')
@@ -116,8 +131,9 @@ function GameManager() {
       status: game.status || 'draft',
     })
     setEditingId(game._id)
-    setAssets(Object.fromEntries(Object.keys(emptyAssets).map((key) => [key, key === 'barRadius' ? Math.min(Number(game.assets?.barRadius ?? 4), 50) : game.assets?.[key] ?? emptyAssets[key]])))
+    setAssets(Object.fromEntries(Object.keys(emptyAssets).map((key) => [key, key === 'barRadius' ? Math.min(Number(game.assets?.barRadius ?? 4), 50) : key === 'targetImageName' ? game.assets?.targetImageName || game.title : game.assets?.[key] ?? emptyAssets[key]])))
     setFiles({})
+    setTargetFiles([])
     setFileKey((key) => key + 1)
     setTab('details')
     setAssetTab('loading')
@@ -133,6 +149,12 @@ function GameManager() {
       setError('Enter a game title to generate its URL.')
       return
     }
+    if (files.targetImage && targetFiles.length) {
+      setTab('assets')
+      setAssetTab('scripts')
+      setError('Choose either one target image or a set of image targets.')
+      return
+    }
     setSaving(true)
     setError('')
     setSuccess('')
@@ -140,6 +162,7 @@ function GameManager() {
       const payload = new FormData()
       Object.entries({ ...form, ...assets }).forEach(([field, value]) => payload.append(field, value ?? ''))
       Object.entries(files).forEach(([field, file]) => { if (file) payload.append(field, file) })
+      targetFiles.forEach((file) => payload.append('targetImages', file))
       let savedGame
       if (editingId) {
         savedGame = await updateGame(editingId, payload)
@@ -220,11 +243,10 @@ function GameManager() {
             {form.viewerType !== 'basic' && <button aria-selected={assetTab === 'scripts'} className={`rounded-lg px-4 py-2 text-sm ${assetTab === 'scripts' ? 'bg-[#ffd447]/15 text-[#ffd447]' : 'text-slate-400'}`} onClick={() => setAssetTab('scripts')} role="tab" type="button">Scripts</button>}
           </div>
           <div className={assetTab === 'loading' || form.viewerType === 'basic' ? 'space-y-4' : 'hidden'}>
-          <Field label="Logo (loading screen)">
-            <input key={`${fileKey}-logo`} accept=".png,.jpg,.jpeg,.webp" className={`${inputClass} asset-file-input`} onChange={(event) => setFiles({ ...files, logo: event.target.files[0] })} type="file" />
-            {files.logo && <span className="mt-2 block text-xs text-slate-400">Selected: {files.logo.name}. Save changes to upload it.</span>}
+          <div>
+            <GameFilePicker accept=".png,.jpg,.jpeg,.webp" file={files.logo} key={`${fileKey}-logo`} label="Logo (loading screen)" onChange={(file) => setFiles((current) => ({ ...current, logo: file }))} savedUrl={savedLogoUrl} />
             {savedLogoUrl && <span className="mt-3 block text-xs text-slate-400">Saved logo<img alt="Saved loading screen logo" className="mt-2 max-h-28 max-w-56 rounded-lg border border-white/10 bg-[#111216] p-2 object-contain" src={resolveAssetUrl(savedLogoUrl)} /></span>}
-          </Field>
+          </div>
           <Field label="Loading background color"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, backgroundColor: event.target.value })} type="color" value={assets.backgroundColor} /></Field>
           <Field label="Vertical alignment"><ManagementSelect onChange={(alignment) => setAssets({ ...assets, alignment })} options={['top', 'center', 'bottom'].map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} value={assets.alignment} /></Field>
           {[['fillColor', 'Loading bar fill'], ['emptyColor', 'Loading bar empty']].map(([field, label]) => <Field key={field} label={label}><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="color" value={assets[field]} /></Field>)}
@@ -235,8 +257,22 @@ function GameManager() {
           </div>
           {form.viewerType !== 'basic' && <div className={assetTab === 'scripts' ? 'space-y-4' : 'hidden'}>
             <p className="text-sm text-slate-400">{form.viewerType === 'image' ? 'Image Tracker' : 'World Tracker'} scripts</p>
-            {form.viewerType === 'image' && <Field label="Target image"><input key={`${fileKey}-targetImage`} accept=".png,.jpg,.jpeg,.webp" className={`${inputClass} asset-file-input`} onChange={(event) => setFiles({ ...files, targetImage: event.target.files[0] })} type="file" />{editingId && games.find((game) => game._id === editingId)?.assets?.targetImageUrl && <p className="mt-2 text-xs text-slate-400">A target image is saved for this game.</p>}</Field>}
-            {[['arCamera', 'AR Camera JavaScript'], ['tracker', `${form.viewerType === 'image' ? 'Image' : 'World'} Tracker JavaScript`], ['opencv', 'OpenCV JavaScript']].map(([field, label]) => <Field key={field} label={label}><input key={`${fileKey}-${field}`} accept=".js" className={`${inputClass} asset-file-input`} onChange={(event) => setFiles({ ...files, [field]: event.target.files[0] })} type="file" /></Field>)}
+            {form.viewerType === 'image' && <div className="space-y-3">
+              <GameFilePicker accept=".png,.jpg,.jpeg,.webp" file={files.targetImage} key={`${fileKey}-targetImage`} label="Target image" onChange={(file) => {
+                setFiles((current) => ({ ...current, targetImage: file }))
+                if (file) setAssets((current) => ({ ...current, targetImageName: file.name.replace(/\.[^.]+$/, '').replace(/_/g, ' ') }))
+              }} savedUrl={savedAssets.targetImageUrl} />
+              <Field label="Target name"><input className={inputClass} maxLength={100} onChange={(event) => setAssets((current) => ({ ...current, targetImageName: event.target.value }))} placeholder="For example, bear" value={assets.targetImageName} /></Field>
+              <p className="text-xs text-slate-500">The name comes from the file name. If this Unity game expects a different target name, enter it here.</p>
+            </div>}
+            {form.viewerType === 'image' && <div>
+              <label className="text-sm font-medium text-slate-300" htmlFor="target-images">Image targets (multiple)</label>
+              <input accept=".png,.jpg,.jpeg,.webp" className={`${inputClass} mt-2`} id="target-images" key={`${fileKey}-targetImages`} multiple onChange={(event) => setTargetFiles(Array.from(event.target.files))} type="file" />
+              <p className="mt-2 text-xs text-slate-500">For games with several targets. Each file name becomes its tracker name. Uploading a new set replaces the saved targets and single target image.</p>
+              {targetFiles.length > 0 && <p className="mt-2 text-xs text-slate-300">Selected: {targetFiles.map((file) => file.name).join(', ')}</p>}
+              {savedAssets.targetImages?.length > 0 && <div className="mt-2 space-y-1 text-xs text-slate-400">Saved targets: {savedAssets.targetImages.map((target) => <div key={target.url}><a className="text-sky-300 hover:underline" href={resolveAssetUrl(target.url)} rel="noreferrer" target="_blank">{target.name}</a></div>)}</div>}
+            </div>}
+            {[['arCamera', 'AR Camera JavaScript', 'arCameraUrl'], ['tracker', `${form.viewerType === 'image' ? 'Image' : 'World'} Tracker JavaScript`, 'trackerUrl'], ['opencv', 'OpenCV JavaScript', 'opencvUrl']].map(([field, label, urlField]) => <GameFilePicker accept=".js" file={files[field]} key={`${fileKey}-${field}`} label={label} onChange={(file) => setFiles((current) => ({ ...current, [field]: file }))} savedUrl={savedAssets[urlField]} />)}
           </div>}
         </div>
         <div className="flex items-center gap-3 pt-1">
