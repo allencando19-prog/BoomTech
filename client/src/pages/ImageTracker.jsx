@@ -25,6 +25,7 @@ function ImageTracker({ game, preview = false, theme }) {
   const [scriptsReady, setScriptsReady] = useState(false)
   const [legacyTracker, setLegacyTracker] = useState(false)
   const [unityInstance, setUnityInstance] = useState(null)
+  const [targetFound, setTargetFound] = useState(false)
   const [message, setMessage] = useState(preview ? 'Preview the camera and page layout before uploading game files.' : 'Start the camera to scan an image target.')
   const [error, setError] = useState('')
   const [cameraDenied, setCameraDenied] = useState(false)
@@ -119,6 +120,12 @@ function ImageTracker({ game, preview = false, theme }) {
   }, [assets.arCameraUrl, assets.opencvUrl, assets.trackerUrl, cameraState, missingScripts, preview])
 
   useEffect(() => {
+    const onTargetFound = () => setTargetFound(true)
+    window.addEventListener('boomtech:target-found', onTargetFound)
+    return () => window.removeEventListener('boomtech:target-found', onTargetFound)
+  }, [])
+
+  useEffect(() => {
     if (preview || !scriptsReady || !unityInstance || !videoRef.current) return undefined
     let active = true
     const start = window.BoomTechImageTracker?.start
@@ -155,6 +162,10 @@ function ImageTracker({ game, preview = false, theme }) {
       {!preview && legacyTracker && <canvas className="absolute inset-0 h-full w-full object-cover" id="video-canvas" ref={videoCanvasRef} />}
       {!preview && cameraState === 'ready' && scriptsReady && <div className="absolute inset-0">
         <UnityPlayer build={game.activeBuild} game={game} onBeforeLoad={prepareTracker} onReady={onUnityReady} transparent />
+      </div>}
+      {!preview && assets.targetImageName && targetImages.length === 1 && unityInstance && !targetFound && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 bg-[#111216] px-6 pb-20 pt-28 text-center">
+        <img alt={`Image to scan for ${game.title}`} className="max-h-[55vh] max-w-full rounded-xl object-contain" src={resolveAssetUrl(targetImages[0].url)} />
+        <p className="text-lg font-semibold text-white">Point your camera at this image</p>
       </div>}
 
       <header className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 bg-black/55 px-5 py-5 sm:px-8">

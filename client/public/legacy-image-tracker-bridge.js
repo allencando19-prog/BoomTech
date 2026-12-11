@@ -48,9 +48,20 @@ if (typeof ARCamera === 'function' && typeof ImageTracker === 'function') {
       }
     },
     async start({ unityInstance }) {
+      const sendMessage = unityInstance.SendMessage
+      unityInstance.SendMessage = function (...args) {
+        if (args[1] === 'OnTrackingFound') window.dispatchEvent(new Event('boomtech:target-found'))
+        return sendMessage.apply(this, args)
+      }
       window.unityInstance = unityInstance
-      await window.StartWebcam()
+      try {
+        await window.StartWebcam()
+      } catch (error) {
+        unityInstance.SendMessage = sendMessage
+        throw error
+      }
       return () => {
+        unityInstance.SendMessage = sendMessage
         camera?.stopWebcam()
         started = false
         window.unityInstance = null
