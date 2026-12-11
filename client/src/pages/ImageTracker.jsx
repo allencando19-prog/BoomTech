@@ -35,6 +35,7 @@ function ImageTracker({ game, preview = false, theme }) {
   const targetImages = assets.targetImages?.length
     ? assets.targetImages
     : targetImageUrl ? [{ name: assets.targetImageName || game.title, url: targetImageUrl }] : []
+  const showTargetGuide = !preview && Boolean(assets.targetImageName) && targetImages.length === 1 && Boolean(unityInstance) && !targetFound
   const onUnityReady = useCallback((instance) => setUnityInstance(instance), [])
   const prepareTracker = useCallback((canvas) => window.BoomTechImageTracker?.prepare?.({ canvas, videoCanvas: videoCanvasRef.current, cameraVideo: videoRef.current }), [])
 
@@ -158,14 +159,14 @@ function ImageTracker({ game, preview = false, theme }) {
   return (
     <main data-theme={theme} className="image-tracker-page fixed inset-0 overflow-hidden bg-[#111216] text-white">
       {targetImages.map((target) => <imagetarget hidden id={target.name} key={target.url} src={resolveAssetUrl(target.url)} />)}
-      <video aria-label="Image tracker camera" autoPlay className={`absolute inset-0 ${cameraState === 'ready' && !legacyTracker ? 'h-full w-full object-cover' : 'pointer-events-none size-px opacity-0'}`} id="webcam-video" muted playsInline ref={videoRef} />
+      <video aria-label="Image tracker camera" autoPlay className={`pointer-events-none absolute inset-0 ${showTargetGuide ? 'z-10 h-full w-full object-cover' : cameraState === 'ready' && !legacyTracker ? 'h-full w-full object-cover' : 'size-px opacity-0'}`} id="webcam-video" muted playsInline ref={videoRef} />
       {!preview && legacyTracker && <canvas className="absolute inset-0 h-full w-full object-cover" id="video-canvas" ref={videoCanvasRef} />}
       {!preview && cameraState === 'ready' && scriptsReady && <div className="absolute inset-0">
         <UnityPlayer build={game.activeBuild} game={game} onBeforeLoad={prepareTracker} onReady={onUnityReady} transparent />
       </div>}
-      {!preview && assets.targetImageName && targetImages.length === 1 && unityInstance && !targetFound && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 bg-[#111216] px-6 pb-20 pt-28 text-center">
-        <img alt={`Image to scan for ${game.title}`} className="max-h-[55vh] max-w-full rounded-xl object-contain" src={resolveAssetUrl(targetImages[0].url)} />
-        <p className="text-lg font-semibold text-white">Point your camera at this image</p>
+      {showTargetGuide && <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 px-6 pb-20 pt-28 text-center">
+        <img alt={`Image to scan for ${game.title}`} className="max-h-[40vh] max-w-full rounded-xl object-contain opacity-60 mix-blend-multiply" src={resolveAssetUrl(targetImages[0].url)} />
+        <p className="rounded-lg bg-black/65 px-4 py-2 text-lg font-semibold text-white">Point your camera at this image</p>
       </div>}
 
       <header className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 bg-black/55 px-5 py-5 sm:px-8">
