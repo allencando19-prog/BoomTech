@@ -4,7 +4,7 @@ const path = require("node:path");
 const multer = require("multer");
 const { uploadDirectory, uploadUrl } = require("../config/uploads");
 
-const streamingExtensions = new Set([".mp4", ".webm", ".m4v", ".mov", ".ogv", ".mpg", ".mpeg"]);
+const streamingExtensions = new Set([".mp4", ".webm", ".m4v", ".mov", ".ogv", ".mpg", ".mpeg", ".zpt"]);
 
 function streamingAssetFilename(originalname = "") {
   const filename = path.basename(originalname.replace(/\\/g, "/"));
@@ -32,7 +32,7 @@ const storage = multer.diskStorage({
       const filename = streamingAssetFilename(file.originalname);
       if (!filename) return callback(new Error("Choose a named file for Streaming Assets."));
       const extension = path.extname(filename).toLowerCase();
-      if (!streamingExtensions.has(extension)) return callback(new Error("Streaming Assets must be a video file such as .mp4 or .webm."));
+      if (!streamingExtensions.has(extension)) return callback(new Error("Choose a supported Streaming Assets file, including .zpt, .mp4, or .webm."));
       req.streamingAssetNames ||= new Set();
       const uniqueName = filename.toLowerCase();
       if (req.streamingAssetNames.has(uniqueName)) return callback(new Error(`Duplicate Streaming Assets filename: ${filename}.`));
@@ -58,7 +58,7 @@ const upload = multer({
     if (file.fieldname === "streamingAssets") {
       const filename = streamingAssetFilename(file.originalname);
       const valid = filename && streamingExtensions.has(path.extname(filename).toLowerCase());
-      return callback(valid ? null : new Error("Choose a video file for Streaming Assets (.mp4, .webm, .m4v, .mov, .ogv, .mpg, or .mpeg)."), Boolean(valid));
+      return callback(valid ? null : new Error("Choose a supported Streaming Assets file (.zpt, .mp4, .webm, .m4v, .mov, .ogv, .mpg, or .mpeg)."), Boolean(valid));
     }
     const expected = fieldFiles[file.fieldname];
     const name = file.originalname.toLowerCase();
