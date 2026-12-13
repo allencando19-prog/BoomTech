@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { getAdminGames } from '../services/content.js'
 import ImageTracker from './ImageTracker.jsx'
+import WorldTracker from './WorldTracker.jsx'
 
-function ImageTrackerPreview({ gameId, theme }) {
+function ImageTrackerPreview({ gameId, theme, viewerType = 'image' }) {
   const [game, setGame] = useState(null)
   const [error, setError] = useState('')
 
@@ -11,20 +12,23 @@ function ImageTrackerPreview({ gameId, theme }) {
     getAdminGames()
       .then((games) => {
         if (!active) return
-        const imageGame = games.find((item) => item._id === gameId && item.viewerType === 'image')
-        if (imageGame) setGame(imageGame)
-        else setError('Image game not found.')
+        const trackerGame = games.find((item) => item._id === gameId && item.viewerType === viewerType)
+        if (trackerGame) setGame(trackerGame)
+        else setError(`${viewerType === 'world' ? 'World' : 'Image'} game not found.`)
       })
       .catch((requestError) => { if (active) setError(requestError.message) })
     return () => { active = false }
-  }, [gameId])
+  }, [gameId, viewerType])
 
-  if (game) return <ImageTracker game={game} preview theme={theme} />
+  if (game) {
+    const Tracker = viewerType === 'world' ? WorldTracker : ImageTracker
+    return <Tracker game={game} preview theme={theme} />
+  }
 
   return (
     <main data-theme={theme} className="dashboard-page grid min-h-screen place-items-center bg-[#111216] px-5 text-slate-100">
       <div className="text-center">
-        <p>{error || 'Loading image tracker preview...'}</p>
+        <p>{error || `Loading ${viewerType} tracker preview...`}</p>
         <a className="mt-4 inline-block text-sm text-[#ffd447] hover:underline" href="/admin/game-management">Back to Game Management</a>
       </div>
     </main>
