@@ -64,10 +64,10 @@ function StreamingAssetsPicker({ files, onChange, savedAssets }) {
       <button className="build-file-button shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-sm font-semibold hover:border-[#ffd447]/40 hover:text-[#ffe58a]" onClick={() => inputRef.current?.click()} type="button">Choose files</button>
       <span className="min-w-0 truncate text-slate-300">{files.length ? `${files.length} selected` : savedAssets?.length ? `${savedAssets.length} saved` : 'No files selected'}</span>
     </div>
-    <input accept=".mp4,.webm,.m4v,.mov,.ogv,.mpg,.mpeg" hidden multiple onChange={(event) => onChange(Array.from(event.target.files || []))} ref={inputRef} tabIndex={-1} type="file" />
+    <input accept=".mp4,.webm,.m4v,.mov,.ogv,.mpg,.mpeg,.zpt" hidden multiple onChange={(event) => onChange(Array.from(event.target.files || []))} ref={inputRef} tabIndex={-1} type="file" />
     {files.length > 0 && <p className="mt-2 text-xs text-slate-300">{files.map((file) => file.name).join(', ')}</p>}
     {files.length === 0 && savedAssets?.length > 0 && <div className="mt-2 space-y-1 text-xs text-slate-400">{savedAssets.map((asset) => <div key={asset.path}><a className="text-sky-300 hover:underline" download={asset.path} href={resolveAssetUrl(asset.url)}>{asset.path}</a></div>)}</div>}
-    <p className="mt-2 text-xs leading-5 text-slate-500">Video files are served from this Unity build’s StreamingAssets folder using their original filenames. Uploading new files replaces the saved Streaming Assets files.</p>
+    <p className="mt-2 text-xs leading-5 text-slate-500">Video and .zpt files are served from this Unity build’s StreamingAssets folder using their original filenames. Uploading new files replaces the saved Streaming Assets files.</p>
   </div>
 }
 
