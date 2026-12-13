@@ -7,10 +7,11 @@ import { getSession, signOut } from './services/auth.js'
 
 const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
 const isAdminPath = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/')
-const isViewerPath = normalizedPath.startsWith('/viewer/') || normalizedPath.startsWith('/image-tracker/')
+const isViewerPath = ['/viewer/', '/image-tracker/', '/world-tracker/'].some((prefix) => normalizedPath.startsWith(prefix))
 const isImagePreviewPath = normalizedPath.startsWith('/admin/image-tracker-preview/')
+const isWorldPreviewPath = normalizedPath.startsWith('/admin/world-tracker-preview/')
 const viewerId = isViewerPath ? normalizedPath.split('/')[2] : ''
-const previewId = isImagePreviewPath ? normalizedPath.split('/')[3] : ''
+const previewId = isImagePreviewPath || isWorldPreviewPath ? normalizedPath.split('/')[3] : ''
 const adminPathParts = normalizedPath.split('/').slice(2)
 const adminSection = adminPathParts[0] || 'dashboard'
 
@@ -90,9 +91,9 @@ function App() {
     )
   }
 
-  if (isImagePreviewPath) {
+  if (isImagePreviewPath || isWorldPreviewPath) {
     return user.role === 'admin'
-      ? <ImageTrackerPreview gameId={previewId} theme={theme} />
+      ? <ImageTrackerPreview gameId={previewId} theme={theme} viewerType={isWorldPreviewPath ? 'world' : 'image'} />
       : <main className="grid min-h-screen place-items-center">Admin access required.</main>
   }
 
