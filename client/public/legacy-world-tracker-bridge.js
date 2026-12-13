@@ -7,7 +7,7 @@ if (typeof ARCamera === 'function' && typeof WorldTracker === 'function') {
   let starting
 
   window.BoomTechWorldTracker = {
-    async prepare({ canvas, videoCanvas, cameraVideo }) {
+    async prepare({ canvas, videoCanvas, cameraVideo, opencvUrl }) {
       video = cameraVideo
       window.unityFacingMode = 'environment'
       window.WEBCAM_SETTINGS = { video: { facingMode: 'environment' }, audio: false }
@@ -20,7 +20,7 @@ if (typeof ARCamera === 'function' && typeof WorldTracker === 'function') {
 
       camera = window.arCamera = new ARCamera(canvas, videoCanvas)
       window.wTracker = new WorldTracker(camera)
-      await window.wTracker.initialize()
+      await window.wTracker.initialize(opencvUrl)
       window.wTracker.WEBCAM_NAME = video.srcObject?.getVideoTracks()[0]?.label || 'Camera'
 
       window.RequestWebcam = () => { window.webcamStream = video.srcObject }

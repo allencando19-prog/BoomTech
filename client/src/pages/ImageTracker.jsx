@@ -42,7 +42,7 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
     : targetImageUrl ? [{ name: assets.targetImageName || game.title, url: targetImageUrl }] : []
   const showTargetGuide = !isWorld && !preview && Boolean(assets.targetImageName) && targetImages.length === 1 && Boolean(unityInstance) && !targetFound
   const onUnityReady = useCallback((instance) => setUnityInstance(instance), [])
-  const prepareTracker = useCallback((canvas) => window[bridgeName]?.prepare?.({ canvas, videoCanvas: videoCanvasRef.current, cameraVideo: videoRef.current }), [bridgeName])
+  const prepareTracker = useCallback((canvas) => window[bridgeName]?.prepare?.({ canvas, videoCanvas: videoCanvasRef.current, cameraVideo: videoRef.current, opencvUrl: resolveAssetUrl(assets.opencvUrl) }), [assets.opencvUrl, bridgeName])
 
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach((track) => track.stop())
@@ -105,7 +105,8 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
       try {
         delete window[bridgeName]
         let usingLegacy = false
-        for (const url of [assets.opencvUrl, assets.arCameraUrl, assets.trackerUrl]) {
+        const scriptUrls = isWorld ? [assets.arCameraUrl, assets.trackerUrl] : [assets.opencvUrl, assets.arCameraUrl, assets.trackerUrl]
+        for (const url of scriptUrls) {
           const script = await loadScript(url)
           loaded.push(script)
           if (!active) {
