@@ -27,9 +27,17 @@ function PlayManager() {
   const playedGames = stats.games.filter((game) => game.count > 0).length
   const pageCount = Math.ceil(stats.games.length / pageSize)
   const visibleGames = stats.games.slice((page - 1) * pageSize, page * pageSize)
-  const pageItems = pageCount <= 5
+  const pageItems = pageCount <= 7
     ? Array.from({ length: pageCount }, (_, index) => index + 1)
-    : [...new Set([1, page - 1, page, page + 1, pageCount].filter((number) => number >= 1 && number <= pageCount))]
+    : pageCount <= 10
+      ? page <= 5
+        ? [1, 2, 3, 4, 5, pageCount]
+        : [1, ...Array.from({ length: 5 }, (_, index) => pageCount - 4 + index)]
+    : page <= 4
+      ? [...Array.from({ length: 7 - page }, (_, index) => index + 1), pageCount]
+      : page >= pageCount - 3
+        ? [1, ...Array.from({ length: 5 }, (_, index) => pageCount - 4 + index)]
+        : [1, page - 1, page, page + 1, pageCount]
 
   useEffect(() => {
     setPage((current) => Math.min(current, Math.max(1, pageCount)))
