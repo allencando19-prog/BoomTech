@@ -9,7 +9,7 @@ const { uploadUrl, removeStoredFile } = require("../config/uploads");
 const router = express.Router();
 const allowedFields = ["title", "description", "viewerType", "mobileOnly", "activeBuildId", "status"];
 const assetFiles = { logo: "logoUrl", targetImage: "targetImageUrl", arCamera: "arCameraUrl", tracker: "trackerUrl", opencv: "opencvUrl" };
-const assetFields = ["backgroundColor", "alignment", "fillColor", "fillStyle", "fillColorMid1", "fillColorMid2", "fillColorEnd", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText", "targetImageName"];
+const assetFields = ["backgroundColor", "alignment", "fillColor", "fillColorSolid", "fillStyle", "fillColorMid1", "fillColorMid2", "fillColorEnd", "fillColorStopCount", "fillColorStopPositions", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText", "targetImageName"];
 const hexColor = /^#[0-9a-fA-F]{6}$/;
 const slugify = (title) => title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const targetName = (filename) => filename.replace(/\.[^.]+$/, "").replace(/_/g, " ");
@@ -19,7 +19,17 @@ function assetData(req) {
   const assets = {};
   for (const field of assetFields) {
     const value = req.body[field] ?? body[field];
-    if (value !== undefined) assets[field] = value;
+    if (value !== undefined) {
+      if (field === "fillColorStopPositions" && typeof value === "string") {
+        try {
+          assets[field] = JSON.parse(value);
+        } catch {
+          assets[field] = value;
+        }
+      } else {
+        assets[field] = value;
+      }
+    }
   }
   for (const [field, urlField] of Object.entries(assetFiles)) {
     if (req.files?.[field]?.[0]) assets[urlField] = uploadUrl(req.files[field][0].path);
@@ -42,7 +52,13 @@ function cleanupNewAssets(assets) {
 }
 
 function invalidAssets(assets) {
-  return ["backgroundColor", "fillColor", "fillColorMid1", "fillColorMid2", "fillColorEnd", "emptyColor"].some((field) => assets[field] !== undefined && !hexColor.test(assets[field]))
+  const invalidStops = (assets.fillColorStopCount !== undefined && (!Number.isInteger(Number(assets.fillColorStopCount)) || Number(assets.fillColorStopCount) < 2 || Number(assets.fillColorStopCount) > 4))
+    || (assets.fillColorStopPositions !== undefined && (!Array.isArray(assets.fillColorStopPositions)
+      || assets.fillColorStopPositions.length > 4
+      || assets.fillColorStopPositions.some((position) => !Number.isFinite(Number(position)) || Number(position) < 0 || Number(position) > 100)
+      || (assets.fillColorStopCount !== undefined && assets.fillColorStopPositions.length !== Number(assets.fillColorStopCount))));
+  return invalidStops
+    || ["backgroundColor", "fillColor", "fillColorSolid", "fillColorMid1", "fillColorMid2", "fillColorEnd", "emptyColor"].some((field) => assets[field] !== undefined && !hexColor.test(assets[field]))
     || new Set((assets.targetImages || []).map((target) => target.name.toLowerCase())).size !== (assets.targetImages || []).length
     || Boolean(assets.targetImageUrl && assets.targetImages?.length);
 }

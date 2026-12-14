@@ -7,7 +7,21 @@ import ManagementSelect from './ManagementSelect.jsx'
 import { formatDateTime } from '../../utils/dateTime.js'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', mobileOnly: true, activeBuildId: '', status: 'draft' }
-const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#58b9fb', fillStyle: 'gradient', fillColorMid1: '#a282ef', fillColorMid2: '#ed5b9c', fillColorEnd: '#ffd05a', emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '', targetImageName: '' }
+const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#60a5fa', fillColorSolid: '#ffd447', fillStyle: 'gradient', fillColorMid1: '#ed5b9c', fillColorMid2: '#ffd447', fillColorEnd: '#ffd05a', fillColorStopCount: 3, fillColorStopPositions: [0, 50, 100], emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '', targetImageName: '' }
+const gradientStops = [
+  ['fillColor', 'Gradient color 1'],
+  ['fillColorMid1', 'Gradient color 2'],
+  ['fillColorMid2', 'Gradient color 3'],
+  ['fillColorEnd', 'Gradient color 4'],
+]
+const evenGradientPositions = (count) => Array.from({ length: count }, (_, index) => index / (count - 1) * 100)
+const getGradientPositions = (assets, count) => Array.isArray(assets.fillColorStopPositions) && assets.fillColorStopPositions.length === count
+  ? assets.fillColorStopPositions.map((position) => Math.min(100, Math.max(0, Number(position) || 0)))
+  : evenGradientPositions(count)
+const getGradientCss = (assets, count) => {
+  const positions = getGradientPositions(assets, count)
+  return `linear-gradient(90deg, ${gradientStops.slice(0, count).map(([field], index) => ({ color: assets[field] || emptyAssets[field], position: positions[index] })).sort((a, b) => a.position - b.position).map(({ color, position }) => `${color} ${position}%`).join(', ')})`
+}
 const slugify = (value) => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const relativeTime = (value) => {
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000))
@@ -35,6 +49,20 @@ function GameManager() {
   const [builds, setBuilds] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [assets, setAssets] = useState(emptyAssets)
+  const [draggingGradientStop, setDraggingGradientStop] = useState(null)
+  const [selectedGradientStop, setSelectedGradientStop] = useState(0)
+  const [gradientHexDraft, setGradientHexDraft] = useState(emptyAssets.fillColor)
+  const [solidHexDraft, setSolidHexDraft] = useState(emptyAssets.fillColorSolid)
+  const [backgroundHexDraft, setBackgroundHexDraft] = useState(emptyAssets.backgroundColor)
+  const [emptyBarHexDraft, setEmptyBarHexDraft] = useState(emptyAssets.emptyColor)
+  const [hoveredGradientControl, setHoveredGradientControl] = useState(null)
+  const gradientPreviewRef = useRef(null)
+  const gradientDragStartXRef = useRef(null)
+  const didDragGradientMarkerRef = useRef(false)
+  const gradientMarkerGestureRef = useRef(false)
+  const gradientMarkerGestureTimerRef = useRef(null)
+  const gradientCountControlPointerRef = useRef(null)
+  const gradientCountControlTimerRef = useRef(null)
   const [files, setFiles] = useState({})
   const [targetFiles, setTargetFiles] = useState([])
   const [tab, setTab] = useState('details')
@@ -48,6 +76,48 @@ function GameManager() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [deleteTarget, setDeleteTarget] = useState(null)
+  const activeGradientStopIndex = Math.min(selectedGradientStop, (Number(assets.fillColorStopCount) || 3) - 1)
+  const [activeGradientColorField, activeGradientColorLabel] = gradientStops[activeGradientStopIndex]
+  const activeGradientColor = assets[activeGradientColorField] || emptyAssets[activeGradientColorField]
+  const solidColor = assets.fillColorSolid || emptyAssets.fillColorSolid
+  const backgroundColor = assets.backgroundColor || emptyAssets.backgroundColor
+  const emptyBarColor = assets.emptyColor || emptyAssets.emptyColor
+
+  useEffect(() => {
+    setGradientHexDraft(activeGradientColor)
+  }, [activeGradientColor, activeGradientStopIndex])
+
+  useEffect(() => {
+    setSolidHexDraft(solidColor)
+  }, [solidColor])
+
+  useEffect(() => setBackgroundHexDraft(backgroundColor), [backgroundColor])
+  useEffect(() => setEmptyBarHexDraft(emptyBarColor), [emptyBarColor])
+
+  function moveGradientMarker(index, pointerX, previewElement) {
+    const count = Number(assets.fillColorStopCount) || 3
+    const bounds = previewElement.getBoundingClientRect()
+    if (!bounds.width) return
+    const position = Math.min(100, Math.max(0, ((pointerX - bounds.left) / bounds.width) * 100))
+    setAssets((current) => {
+      const positions = getGradientPositions(current, count)
+      positions[index] = position
+      return { ...current, fillColorStopPositions: positions }
+    })
+  }
+
+  function changeGradientStopCount(direction, event) {
+    const keyboardActivation = event.detail === 0
+    if (!keyboardActivation && gradientCountControlPointerRef.current !== direction) return
+    gradientCountControlPointerRef.current = null
+    window.clearTimeout(gradientCountControlTimerRef.current)
+    setAssets((current) => {
+      const currentCount = Number(current.fillColorStopCount) || 3
+      const count = direction === 'add' ? Math.min(4, currentCount + 1) : Math.max(2, currentCount - 1)
+      return { ...current, fillColorStopCount: count, fillColorStopPositions: evenGradientPositions(count) }
+    })
+    if (direction === 'remove') setSelectedGradientStop((current) => Math.min(current, (Number(assets.fillColorStopCount) || 3) - 2))
+  }
 
   useEffect(() => {
     if (!success) return undefined
@@ -100,6 +170,7 @@ function GameManager() {
   function resetForm() {
     setForm(emptyForm)
     setAssets(emptyAssets)
+    setSelectedGradientStop(0)
     setFiles({})
     setTargetFiles([])
     setFileKey((key) => key + 1)
@@ -132,7 +203,8 @@ function GameManager() {
       status: game.status || 'draft',
     })
     setEditingId(game._id)
-    setAssets(Object.fromEntries(Object.keys(emptyAssets).map((key) => [key, key === 'barRadius' ? Math.min(Number(game.assets?.barRadius ?? 4), 50) : key === 'targetImageName' ? game.assets?.targetImageName || game.title : game.assets?.[key] ?? emptyAssets[key]])))
+    setSelectedGradientStop(0)
+    setAssets(Object.fromEntries(Object.keys(emptyAssets).map((key) => [key, key === 'barRadius' ? Math.min(Number(game.assets?.barRadius ?? 4), 50) : key === 'targetImageName' ? game.assets?.targetImageName || game.title : key === 'fillColorSolid' ? game.assets?.fillColorSolid ?? (game.assets?.fillStyle === 'solid' ? game.assets?.fillColor : undefined) ?? emptyAssets.fillColorSolid : game.assets?.[key] ?? emptyAssets[key]])))
     setFiles({})
     setTargetFiles([])
     setFileKey((key) => key + 1)
@@ -161,7 +233,7 @@ function GameManager() {
     setSuccess('')
     try {
       const payload = new FormData()
-      Object.entries({ ...form, ...assets }).forEach(([field, value]) => payload.append(field, value ?? ''))
+      Object.entries({ ...form, ...assets }).forEach(([field, value]) => payload.append(field, Array.isArray(value) ? JSON.stringify(value) : value ?? ''))
       Object.entries(files).forEach(([field, file]) => { if (file) payload.append(field, file) })
       targetFiles.forEach((file) => payload.append('targetImages', file))
       let savedGame
@@ -251,14 +323,32 @@ function GameManager() {
             <GameFilePicker accept=".png,.jpg,.jpeg,.webp" file={files.logo} key={`${fileKey}-logo`} label="Logo (loading screen)" onChange={(file) => setFiles((current) => ({ ...current, logo: file }))} savedUrl={savedLogoUrl} />
             {savedLogoUrl && <span className="mt-3 block text-xs text-slate-400">Saved logo<img alt="Saved loading screen logo" className="mt-2 max-h-28 max-w-56 rounded-lg border border-white/10 bg-[#111216] p-2 object-contain" src={resolveAssetUrl(savedLogoUrl)} /></span>}
           </div>
-          <Field label="Loading background color"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, backgroundColor: event.target.value })} type="color" value={assets.backgroundColor} /></Field>
+          <Field label="Loading background color"><div className="solid-color-control"><input aria-label="Loading background color" onChange={(event) => setAssets((current) => ({ ...current, backgroundColor: event.target.value }))} type="color" value={backgroundColor} /><input aria-label="Loading background hex color" className="gradient-hex-input" maxLength={7} onBlur={() => { const normalized = backgroundHexDraft.startsWith('#') ? backgroundHexDraft : `#${backgroundHexDraft}`; if (/^#[0-9a-fA-F]{6}$/.test(normalized)) { setAssets((current) => ({ ...current, backgroundColor: normalized })); setBackgroundHexDraft(normalized) } else setBackgroundHexDraft(backgroundColor) }} onChange={(event) => { const value = event.target.value; setBackgroundHexDraft(value); const normalized = value.startsWith('#') ? value : `#${value}`; if (/^#[0-9a-fA-F]{6}$/.test(normalized)) setAssets((current) => ({ ...current, backgroundColor: normalized })) }} spellCheck="false" type="text" value={backgroundHexDraft} /></div></Field>
           <Field label="Vertical alignment"><ManagementSelect onChange={(alignment) => setAssets({ ...assets, alignment })} options={['top', 'center', 'bottom'].map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} value={assets.alignment} /></Field>
-          <Field label="Loading bar fill style"><ManagementSelect onChange={(fillStyle) => setAssets({ ...assets, fillStyle })} options={[{ value: 'solid', label: 'Solid' }, { value: 'gradient', label: 'Gradient' }]} value={assets.fillStyle} /></Field>
-          {(assets.fillStyle === 'gradient'
-            ? [['fillColor', 'Gradient color 1'], ['fillColorMid1', 'Gradient color 2'], ['fillColorMid2', 'Gradient color 3'], ['fillColorEnd', 'Gradient color 4']]
-            : [['fillColor', 'Loading bar fill']]
-          ).map(([field, label]) => <Field key={field} label={label}><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="color" value={assets[field] || emptyAssets[field]} /></Field>)}
-          <Field label="Loading bar empty"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, emptyColor: event.target.value })} type="color" value={assets.emptyColor} /></Field>
+          <Field label="Loading bar fill style"><ManagementSelect onChange={(fillStyle) => setAssets((current) => {
+            if (current.fillStyle === fillStyle) return current
+            if (fillStyle === 'gradient') return { ...current, fillStyle, fillColor: emptyAssets.fillColor, fillColorMid1: emptyAssets.fillColorMid1, fillColorMid2: emptyAssets.fillColorMid2, fillColorStopCount: 3, fillColorStopPositions: [0, 50, 100] }
+            return { ...current, fillStyle, fillColorSolid: emptyAssets.fillColorSolid }
+          })} options={[{ value: 'solid', label: 'Solid' }, { value: 'gradient', label: 'Gradient' }]} value={assets.fillStyle} /></Field>
+          {assets.fillStyle === 'gradient' ? <Field label="Gradient colors">
+              <div className="gradient-picker" onClickCapture={(event) => { if (gradientMarkerGestureRef.current || didDragGradientMarkerRef.current) { event.preventDefault(); event.stopPropagation(); gradientMarkerGestureRef.current = false; didDragGradientMarkerRef.current = false; window.clearTimeout(gradientMarkerGestureTimerRef.current) } }}>
+              <div className="gradient-picker-toolbar">
+                <span>Color stops</span>
+                <div className="flex gap-1">
+                  <button aria-label="Remove gradient color" className={`gradient-picker-control ${hoveredGradientControl === 'remove' ? 'is-mouse-hover' : ''}`} disabled={Number(assets.fillColorStopCount) <= 2 || draggingGradientStop !== null} onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHoveredGradientControl('remove') }} onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHoveredGradientControl((current) => current === 'remove' ? null : current) }} onPointerDown={(event) => { event.stopPropagation(); gradientMarkerGestureRef.current = false; didDragGradientMarkerRef.current = false; window.clearTimeout(gradientMarkerGestureTimerRef.current); gradientCountControlPointerRef.current = 'remove'; window.clearTimeout(gradientCountControlTimerRef.current); gradientCountControlTimerRef.current = window.setTimeout(() => { gradientCountControlPointerRef.current = null }, 1000) }} onPointerCancel={() => { gradientCountControlPointerRef.current = null; window.clearTimeout(gradientCountControlTimerRef.current) }} onClick={(event) => changeGradientStopCount('remove', event)} type="button">−</button>
+                  <button aria-label="Add gradient color" className={`gradient-picker-control ${hoveredGradientControl === 'add' ? 'is-mouse-hover' : ''}`} disabled={Number(assets.fillColorStopCount) >= 4 || draggingGradientStop !== null} onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHoveredGradientControl('add') }} onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHoveredGradientControl((current) => current === 'add' ? null : current) }} onPointerDown={(event) => { event.stopPropagation(); gradientMarkerGestureRef.current = false; didDragGradientMarkerRef.current = false; window.clearTimeout(gradientMarkerGestureTimerRef.current); gradientCountControlPointerRef.current = 'add'; window.clearTimeout(gradientCountControlTimerRef.current); gradientCountControlTimerRef.current = window.setTimeout(() => { gradientCountControlPointerRef.current = null }, 1000) }} onPointerCancel={() => { gradientCountControlPointerRef.current = null; window.clearTimeout(gradientCountControlTimerRef.current) }} onClick={(event) => changeGradientStopCount('add', event)} type="button">+</button>
+                </div>
+              </div>
+              <div aria-label="Gradient preview with color stops" className="gradient-picker-preview" onPointerMove={(event) => { if (draggingGradientStop !== null && Math.abs(event.clientX - gradientDragStartXRef.current) >= 3) { didDragGradientMarkerRef.current = true; moveGradientMarker(draggingGradientStop, event.clientX, event.currentTarget) } }} onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); gradientDragStartXRef.current = null; setDraggingGradientStop(null); gradientMarkerGestureTimerRef.current = window.setTimeout(() => { gradientMarkerGestureRef.current = false; didDragGradientMarkerRef.current = false }, 0) }} onPointerCancel={() => { gradientDragStartXRef.current = null; setDraggingGradientStop(null); gradientMarkerGestureTimerRef.current = window.setTimeout(() => { gradientMarkerGestureRef.current = false; didDragGradientMarkerRef.current = false }, 0) }} ref={gradientPreviewRef} style={{ background: getGradientCss(assets, Number(assets.fillColorStopCount) || 3) }}>
+                {gradientStops.slice(0, Number(assets.fillColorStopCount) || 3).map(([field], index) => <button aria-label={`Color stop ${index + 1}, ${assets[field] || emptyAssets[field]}`} className={`gradient-stop-marker ${selectedGradientStop === index ? 'is-selected' : ''}`} onClick={(event) => { event.preventDefault(); event.stopPropagation() }} onPointerDown={(event) => { event.preventDefault(); window.clearTimeout(gradientMarkerGestureTimerRef.current); gradientMarkerGestureRef.current = true; didDragGradientMarkerRef.current = false; gradientDragStartXRef.current = event.clientX; setSelectedGradientStop(index); setDraggingGradientStop(index); gradientPreviewRef.current?.setPointerCapture(event.pointerId) }} style={{ left: `${getGradientPositions(assets, Number(assets.fillColorStopCount) || 3)[index]}%`, '--stop-color': assets[field] || emptyAssets[field] }} type="button" key={field} />)}
+              </div>
+              <div className="gradient-picker-selected">
+                <span className="text-xs text-slate-400">Color stop {activeGradientStopIndex + 1}</span>
+                <div><input aria-label={activeGradientColorLabel} onChange={(event) => setAssets((current) => ({ ...current, [activeGradientColorField]: event.target.value }))} type="color" value={activeGradientColor} /><input aria-label="Hex color" className="gradient-hex-input" maxLength={7} onBlur={() => { const normalized = gradientHexDraft.startsWith('#') ? gradientHexDraft : `#${gradientHexDraft}`; if (/^#[0-9a-fA-F]{6}$/.test(normalized)) { setAssets((current) => ({ ...current, [activeGradientColorField]: normalized })); setGradientHexDraft(normalized) } else setGradientHexDraft(activeGradientColor) }} onChange={(event) => { const value = event.target.value; setGradientHexDraft(value); const normalized = value.startsWith('#') ? value : `#${value}`; if (/^#[0-9a-fA-F]{6}$/.test(normalized)) setAssets((current) => ({ ...current, [activeGradientColorField]: normalized })) }} spellCheck="false" type="text" value={gradientHexDraft} /></div>
+              </div>
+            </div>
+          </Field> : <Field label="Loading bar fill"><div className="solid-color-control"><input aria-label="Loading bar fill color" onChange={(event) => setAssets((current) => ({ ...current, fillColorSolid: event.target.value }))} type="color" value={solidColor} /><input aria-label="Loading bar fill hex color" className="gradient-hex-input" maxLength={7} onBlur={() => { const normalized = solidHexDraft.startsWith('#') ? solidHexDraft : `#${solidHexDraft}`; if (/^#[0-9a-fA-F]{6}$/.test(normalized)) { setAssets((current) => ({ ...current, fillColorSolid: normalized })); setSolidHexDraft(normalized) } else setSolidHexDraft(solidColor) }} onChange={(event) => { const value = event.target.value; setSolidHexDraft(value); const normalized = value.startsWith('#') ? value : `#${value}`; if (/^#[0-9a-fA-F]{6}$/.test(normalized)) setAssets((current) => ({ ...current, fillColorSolid: normalized })) }} spellCheck="false" type="text" value={solidHexDraft} /></div></Field>}
+          <Field label="Loading bar empty"><div className="solid-color-control"><input aria-label="Loading bar empty color" onChange={(event) => setAssets((current) => ({ ...current, emptyColor: event.target.value }))} type="color" value={emptyBarColor} /><input aria-label="Loading bar empty hex color" className="gradient-hex-input" maxLength={7} onBlur={() => { const normalized = emptyBarHexDraft.startsWith('#') ? emptyBarHexDraft : `#${emptyBarHexDraft}`; if (/^#[0-9a-fA-F]{6}$/.test(normalized)) { setAssets((current) => ({ ...current, emptyColor: normalized })); setEmptyBarHexDraft(normalized) } else setEmptyBarHexDraft(emptyBarColor) }} onChange={(event) => { const value = event.target.value; setEmptyBarHexDraft(value); const normalized = value.startsWith('#') ? value : `#${value}`; if (/^#[0-9a-fA-F]{6}$/.test(normalized)) setAssets((current) => ({ ...current, emptyColor: normalized })) }} spellCheck="false" type="text" value={emptyBarHexDraft} /></div></Field>
           {[['barWidth', 'Loading bar width (px)'], ['barHeight', 'Loading bar height (px)']].map(([field, label]) => <Field key={field} label={label}><input className={inputClass} min={field === 'barWidth' ? 40 : 2} max={field === 'barWidth' ? 1000 : 100} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="number" value={assets[field]} /></Field>)}
           <Field label="Loading bar border radius (px)"><input className={inputClass} min={0} max={50} onChange={(event) => setAssets({ ...assets, barRadius: event.target.value })} type="number" value={assets.barRadius} /></Field>
           <Field label="Text below loading bar (optional)"><input className={inputClass} maxLength={200} onChange={(event) => setAssets({ ...assets, loadingText: event.target.value })} value={assets.loadingText} /></Field>

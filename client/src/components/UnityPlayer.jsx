@@ -56,6 +56,12 @@ function UnityPlayer({ build, game, onBeforeLoad, onReady, transparent = false }
 
   const assets = game.assets || {}
   const alignment = { top: 'items-start', center: 'items-center', bottom: 'items-end' }[assets.alignment] || 'items-center'
+  const gradientStopFields = ['fillColor', 'fillColorMid1', 'fillColorMid2', 'fillColorEnd']
+  const gradientStopCount = Math.min(4, Math.max(2, Number(assets.fillColorStopCount) || 3))
+  const gradientPositions = Array.isArray(assets.fillColorStopPositions) && assets.fillColorStopPositions.length === gradientStopCount
+    ? assets.fillColorStopPositions.map((position) => Math.min(100, Math.max(0, Number(position) || 0)))
+    : Array.from({ length: gradientStopCount }, (_, index) => index / (gradientStopCount - 1) * 100)
+  const gradient = `linear-gradient(90deg, ${gradientStopFields.slice(0, gradientStopCount).map((field, index) => ({ color: assets[field] || ['#60a5fa', '#ed5b9c', '#ffd447', '#ffd05a'][index], position: gradientPositions[index] })).sort((a, b) => a.position - b.position).map(({ color, position }) => `${color} ${position}%`).join(', ')})`
 
   return (
     <div className={`relative h-full w-full ${transparent ? 'bg-transparent' : 'bg-black'}`}>
@@ -64,7 +70,7 @@ function UnityPlayer({ build, game, onBeforeLoad, onReady, transparent = false }
         <div className={`absolute inset-0 flex justify-center ${alignment} py-10`} style={{ backgroundColor: assets.backgroundColor || '#111216' }}>
           <div className="text-center">
             {assets.logoUrl && <img alt={game.title} className="mx-auto mb-5 max-h-28 max-w-64 object-contain" src={resolveAssetUrl(assets.logoUrl)} />}
-            <div className="mx-auto mt-3 overflow-hidden" style={{ width: Math.min(Number(assets.barWidth) || 256, 1000), maxWidth: '85vw', height: Number(assets.barHeight) || 8, borderRadius: `${Math.min(Number(assets.barRadius ?? 4), 50)}px`, backgroundColor: assets.emptyColor || '#333333' }}><div className="h-full transition-[width]" style={{ width: `${progress * 100}%`, background: assets.fillStyle === 'solid' ? assets.fillColor || '#ffd447' : `linear-gradient(90deg, ${assets.fillColor || '#58b9fb'}, ${assets.fillColorMid1 || '#a282ef'}, ${assets.fillColorMid2 || '#ed5b9c'}, ${assets.fillColorEnd || '#ffd05a'})` }} /></div>
+            <div className="mx-auto mt-3 overflow-hidden" style={{ width: Math.min(Number(assets.barWidth) || 256, 1000), maxWidth: '85vw', height: Number(assets.barHeight) || 8, borderRadius: `${Math.min(Number(assets.barRadius ?? 4), 50)}px`, backgroundColor: assets.emptyColor || '#333333' }}><div className="h-full transition-[width]" style={{ width: `${progress * 100}%`, background: assets.fillStyle === 'solid' ? assets.fillColorSolid || (assets.fillColor && assets.fillColor !== '#60a5fa' ? assets.fillColor : '#ffd447') : gradient }} /></div>
             {assets.loadingText && <p className="mt-3 text-sm text-slate-300">{assets.loadingText}</p>}
           </div>
         </div>
