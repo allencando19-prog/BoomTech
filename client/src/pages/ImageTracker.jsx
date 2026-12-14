@@ -25,7 +25,6 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
   const streamRef = useRef(null)
   const trackerRef = useRef(null)
   const [cameraState, setCameraState] = useState('idle')
-  const [experienceStarted, setExperienceStarted] = useState(false)
   const [scriptsReady, setScriptsReady] = useState(false)
   const [legacyTracker, setLegacyTracker] = useState(false)
   const [unityInstance, setUnityInstance] = useState(null)
@@ -122,7 +121,6 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
   useEffect(() => {
     const onTargetFound = () => {
       setTargetFound(true)
-      setExperienceStarted(true)
     }
     window.addEventListener('boomtech:target-found', onTargetFound)
     return () => window.removeEventListener('boomtech:target-found', onTargetFound)
@@ -162,11 +160,8 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
       {!isWorld && targetImages.map((target) => <imagetarget hidden id={target.name} key={target.url} src={resolveAssetUrl(target.url)} />)}
       <video aria-label={`${trackerLabel} camera`} autoPlay className={`pointer-events-none absolute inset-0 ${showTargetGuide ? 'z-10 h-full w-full object-cover' : cameraState === 'ready' && !legacyTracker ? 'h-full w-full object-cover' : 'size-px opacity-0'}`} id="webcam-video" muted playsInline ref={videoRef} />
       {!preview && legacyTracker && <canvas className="absolute inset-0 h-full w-full object-cover" id="video-canvas" ref={videoCanvasRef} />}
-      {!preview && cameraState === 'ready' && scriptsReady && (isWorld || experienceStarted) && <div className="absolute inset-0">
+      {!preview && cameraState === 'ready' && scriptsReady && <div className="absolute inset-0">
         <UnityPlayer build={game.activeBuild} game={game} onBeforeLoad={prepareTracker} onReady={onUnityReady} transparent />
-      </div>}
-      {!preview && !isWorld && cameraState === 'ready' && !experienceStarted && !targetFound && <div className="absolute inset-0 z-20 grid place-items-center bg-[#111216]/80 px-5">
-        <button className="w-full max-w-xs rounded-xl bg-gradient-to-r from-[#58b9fb] via-[#c66bdb] to-[#ffd05a] px-6 py-3.5 text-base font-extrabold uppercase text-white" onClick={() => setExperienceStarted(true)} type="button">Start Experience</button>
       </div>}
       {showTargetGuide && <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 px-6 text-center">
         <img alt={`Image to scan for ${game.title}`} className="max-h-[40vh] max-w-full object-contain opacity-60 mix-blend-multiply" src={resolveAssetUrl(targetImages[0].url)} />
