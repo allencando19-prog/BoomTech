@@ -27,7 +27,7 @@ function Viewer({ gameId, theme }) {
     return <main className="fixed inset-0 bg-[#111216]" />
   }
 
-  if (!isMobilePhone()) {
+  if (game.mobileOnly !== false && !isMobilePhone()) {
     return <MobileOnlyNotice game={game} />
   }
 
