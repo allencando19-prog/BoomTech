@@ -22,8 +22,6 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
   const bridgeName = isWorld ? 'BoomTechWorldTracker' : 'BoomTechImageTracker'
   const videoRef = useRef(null)
   const videoCanvasRef = useRef(null)
-  const trackedVideoRef = useRef(null)
-  const videoDismissedRef = useRef(false)
   const streamRef = useRef(null)
   const trackerRef = useRef(null)
   const [cameraState, setCameraState] = useState('idle')
@@ -31,9 +29,6 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
   const [legacyTracker, setLegacyTracker] = useState(false)
   const [unityInstance, setUnityInstance] = useState(null)
   const [targetFound, setTargetFound] = useState(false)
-  const [showTrackedVideo, setShowTrackedVideo] = useState(false)
-  const [videoPlayBlocked, setVideoPlayBlocked] = useState(false)
-  const [videoMuted, setVideoMuted] = useState(true)
   const [error, setError] = useState('')
   const [cameraDenied, setCameraDenied] = useState(false)
   const assets = game.assets || {}
@@ -44,7 +39,6 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
   const targetImages = assets.targetImages?.length
     ? assets.targetImages
     : targetImageUrl ? [{ name: assets.targetImageName || game.title, url: targetImageUrl }] : []
-  const trackedVideoUrl = !isWorld && game.activeBuild?.streamingAssets?.find((asset) => /\.mp4$/i.test(asset.path))?.url
   const showTargetGuide = !isWorld && !preview && Boolean(assets.targetImageName) && targetImages.length === 1 && Boolean(unityInstance) && !targetFound
   const onUnityReady = useCallback((instance) => setUnityInstance(instance), [])
   const prepareTracker = useCallback((canvas) => window[bridgeName]?.prepare?.({ canvas, videoCanvas: videoCanvasRef.current, cameraVideo: videoRef.current, opencvUrl: resolveAssetUrl(assets.opencvUrl) }), [assets.opencvUrl, bridgeName])
@@ -127,16 +121,10 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
   useEffect(() => {
     const onTargetFound = () => {
       setTargetFound(true)
-      if (trackedVideoUrl && !videoDismissedRef.current) setShowTrackedVideo(true)
     }
     window.addEventListener('boomtech:target-found', onTargetFound)
     return () => window.removeEventListener('boomtech:target-found', onTargetFound)
-  }, [trackedVideoUrl])
-
-  useEffect(() => {
-    if (!showTrackedVideo) return
-    trackedVideoRef.current?.play().catch(() => setVideoPlayBlocked(true))
-  }, [showTrackedVideo])
+  }, [])
 
   useEffect(() => {
     if (preview || !scriptsReady || !unityInstance || !videoRef.current) return undefined
@@ -190,12 +178,6 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
       </div>}
 
       {cameraState === 'ready' && !preview && (missingScripts || error) && <p className="absolute bottom-5 left-1/2 z-20 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg bg-black/80 px-4 py-3 text-center text-sm text-rose-200" role="alert">{error || `Tracking needs the AR Camera, ${isWorld ? 'World' : 'Image'} Tracker, and OpenCV scripts in Game Management.`}</p>}
-      {showTrackedVideo && trackedVideoUrl && <div className="absolute inset-0 z-30 grid place-items-center bg-black">
-        <video autoPlay className="h-full w-full object-contain" controls muted={videoMuted} playsInline ref={trackedVideoRef} src={resolveAssetUrl(trackedVideoUrl)} />
-        <button aria-label="Close video" className="absolute right-4 top-4 rounded-full bg-black/70 px-3 py-2 text-sm text-white" onClick={() => { videoDismissedRef.current = true; trackedVideoRef.current?.pause(); setShowTrackedVideo(false) }} type="button">Close</button>
-        {videoPlayBlocked && <button className="absolute bottom-8 rounded-xl bg-[#ffd447] px-5 py-3 font-bold text-slate-950" onClick={() => trackedVideoRef.current?.play().then(() => setVideoPlayBlocked(false)).catch(() => setVideoPlayBlocked(true))} type="button">Play video</button>}
-        {!videoPlayBlocked && videoMuted && <button className="absolute bottom-8 rounded-xl bg-black/75 px-5 py-3 font-semibold text-white" onClick={() => { setVideoMuted(false); trackedVideoRef.current.muted = false; trackedVideoRef.current.play().catch(() => setVideoPlayBlocked(true)) }} type="button">Tap for sound</button>}
-      </div>}
     </main>
   )
 }
