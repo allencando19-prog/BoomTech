@@ -47,8 +47,8 @@ if (typeof ARCamera === 'function' && typeof ImageTracker === 'function') {
         window.unityInstance?.SendMessage('UIManager', 'ApplyDataEnvi', videoCanvas.toDataURL())
       }
     },
-    async start({ unityInstance, game }) {
-      const sendMessage = game?.assets?.targetImageName && unityInstance.SendMessage
+    async start({ unityInstance }) {
+      const sendMessage = unityInstance.SendMessage
       if (sendMessage) {
         unityInstance.SendMessage = function (...args) {
           if (args[1] === 'OnTrackingFound') window.dispatchEvent(new Event('boomtech:target-found'))

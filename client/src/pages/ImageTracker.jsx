@@ -22,6 +22,8 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
   const bridgeName = isWorld ? 'BoomTechWorldTracker' : 'BoomTechImageTracker'
   const videoRef = useRef(null)
   const videoCanvasRef = useRef(null)
+  const trackedVideoRef = useRef(null)
+  const videoDismissedRef = useRef(false)
   const streamRef = useRef(null)
   const trackerRef = useRef(null)
   const [cameraState, setCameraState] = useState('idle')
@@ -29,7 +31,9 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
   const [legacyTracker, setLegacyTracker] = useState(false)
   const [unityInstance, setUnityInstance] = useState(null)
   const [targetFound, setTargetFound] = useState(false)
-  const [message, setMessage] = useState(preview ? 'Preview the camera and page layout before uploading game files.' : 'Start the camera to scan an image target.')
+  const [showTrackedVideo, setShowTrackedVideo] = useState(false)
+  const [videoPlayBlocked, setVideoPlayBlocked] = useState(false)
+  const [videoMuted, setVideoMuted] = useState(true)
   const [error, setError] = useState('')
   const [cameraDenied, setCameraDenied] = useState(false)
   const assets = game.assets || {}
@@ -40,6 +44,7 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
   const targetImages = assets.targetImages?.length
     ? assets.targetImages
     : targetImageUrl ? [{ name: assets.targetImageName || game.title, url: targetImageUrl }] : []
+  const trackedVideoUrl = !isWorld && game.activeBuild?.streamingAssets?.find((asset) => /\.mp4$/i.test(asset.path))?.url
   const showTargetGuide = !isWorld && !preview && Boolean(assets.targetImageName) && targetImages.length === 1 && Boolean(unityInstance) && !targetFound
   const onUnityReady = useCallback((instance) => setUnityInstance(instance), [])
   const prepareTracker = useCallback((canvas) => window[bridgeName]?.prepare?.({ canvas, videoCanvas: videoCanvasRef.current, cameraVideo: videoRef.current, opencvUrl: resolveAssetUrl(assets.opencvUrl) }), [assets.opencvUrl, bridgeName])
@@ -54,12 +59,16 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
     setError('')
     setCameraDenied(false)
     try {
+      if (isWorld && !preview && typeof window.DeviceOrientationEvent?.requestPermission === 'function') {
+        const permission = await window.DeviceOrientationEvent.requestPermission()
+        if (permission !== 'granted') throw new Error('Motion access was blocked. Allow motion and orientation in your browser settings, then try again.')
+      }
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access requires HTTPS or localhost.')
       const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } })
       streamRef.current = stream
       videoRef.current.srcObject = stream
       await videoRef.current.play()
-      setCameraState('granted')
+      setCameraState('ready')
     } catch (cameraError) {
       streamRef.current?.getTracks().forEach((track) => track.stop())
       streamRef.current = null
@@ -72,28 +81,6 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
           ? 'We couldn’t find a camera on this device. Connect one and try again.'
           : cameraError?.message || 'We couldn’t start your camera. Please try again.')
     }
-  }
-
-  async function startExperience() {
-    if (cameraState !== 'granted') return
-    if (isWorld && !preview && typeof window.DeviceOrientationEvent?.requestPermission === 'function') {
-      try {
-        if (await window.DeviceOrientationEvent.requestPermission() !== 'granted') {
-          setError('Motion access was blocked. Allow motion and orientation in your browser settings, then try again.')
-          return
-        }
-      } catch {
-        setError('Motion access could not be started. Check your browser settings, then try again.')
-        return
-      }
-    }
-    setError('')
-    setCameraState('ready')
-    setMessage(preview
-      ? 'Camera preview is on. Tracking is disabled in this preview.'
-      : missingScripts
-        ? `Camera is on. Add the tracker scripts to enable ${isWorld ? 'world tracking' : 'image detection'}.`
-        : `Loading ${trackerLabel.toLowerCase()} scripts...`)
   }
 
   useEffect(() => {
@@ -124,7 +111,6 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
         if (active) {
           setLegacyTracker(usingLegacy)
           setScriptsReady(true)
-          setMessage('Waiting for the game to finish loading...')
         }
       } catch (scriptError) {
         if (active) setError(scriptError.message)
@@ -139,10 +125,18 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
   }, [assets.arCameraUrl, assets.opencvUrl, assets.trackerUrl, bridgeName, cameraState, isWorld, missingScripts, preview, trackerLabel])
 
   useEffect(() => {
-    const onTargetFound = () => setTargetFound(true)
+    const onTargetFound = () => {
+      setTargetFound(true)
+      if (trackedVideoUrl && !videoDismissedRef.current) setShowTrackedVideo(true)
+    }
     window.addEventListener('boomtech:target-found', onTargetFound)
     return () => window.removeEventListener('boomtech:target-found', onTargetFound)
-  }, [])
+  }, [trackedVideoUrl])
+
+  useEffect(() => {
+    if (!showTrackedVideo) return
+    trackedVideoRef.current?.play().catch(() => setVideoPlayBlocked(true))
+  }, [showTrackedVideo])
 
   useEffect(() => {
     if (preview || !scriptsReady || !unityInstance || !videoRef.current) return undefined
@@ -160,8 +154,7 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
       .then((cleanup) => {
         if (typeof cleanup === 'function') trackerRef.current = cleanup
         else if (typeof window[bridgeName]?.stop === 'function') trackerRef.current = () => window[bridgeName].stop()
-        if (active) setMessage(isWorld ? 'World tracker is ready. Move your phone to explore.' : 'Image tracker is ready. Point the camera at the target image.')
-        else trackerRef.current?.()
+        if (!active) trackerRef.current?.()
       })
       .catch((trackerError) => {
         if (active) setError(trackerError?.message || 'The image tracker could not start.')
@@ -182,39 +175,26 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image' }) {
       {!preview && cameraState === 'ready' && scriptsReady && <div className="absolute inset-0">
         <UnityPlayer build={game.activeBuild} game={game} onBeforeLoad={prepareTracker} onReady={onUnityReady} transparent />
       </div>}
-      {showTargetGuide && <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 px-6 pb-20 pt-28 text-center">
-        <img alt={`Image to scan for ${game.title}`} className="max-h-[40vh] max-w-full rounded-xl object-contain opacity-60 mix-blend-multiply" src={resolveAssetUrl(targetImages[0].url)} />
+      {showTargetGuide && <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 px-6 text-center">
+        <img alt={`Image to scan for ${game.title}`} className="max-h-[40vh] max-w-full object-contain opacity-60 mix-blend-multiply" src={resolveAssetUrl(targetImages[0].url)} />
         <p className="rounded-lg bg-black/65 px-4 py-2 text-lg font-semibold text-white">Point your camera at this image</p>
       </div>}
+      {preview && <a className="absolute right-4 top-4 z-20 rounded-lg border border-white/20 bg-black/60 px-3 py-2 text-sm text-white" href="/admin/game-management">Back to games</a>}
 
-      <header className="absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 bg-black/55 px-5 py-5 sm:px-8">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#ffd447]">BoomTech · {trackerLabel}{preview ? ' · Preview' : ''}</p>
-          <h1 className="mt-1 text-lg font-semibold text-white">{game.title}</h1>
-        </div>
-        <a className="tracker-back-link rounded-lg border border-white/20 bg-black/40 px-3 py-2 text-sm text-white" href={preview ? '/admin/game-management' : '/'}>{preview ? 'Back to games' : 'Back to collections'}</a>
-      </header>
-
-      {cameraState !== 'ready' && <div className="absolute inset-0 z-10 grid place-items-center bg-[#111216] px-5">
+      {cameraState !== 'ready' && <div className="absolute inset-0 z-10 grid place-items-center bg-[#1e1e1e] px-5">
         <div className="w-full max-w-lg text-center">
-          <div className="mx-auto mb-6 grid size-14 place-items-center rounded-2xl bg-[#ffd447]/10 text-2xl text-[#ffd447]" aria-hidden="true">◎</div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ffd447]">{preview ? 'Admin preview' : trackerLabel}</p>
-          <h2 className="mt-3 text-2xl font-semibold text-white sm:text-3xl">{cameraState === 'granted' ? 'Ready to begin' : cameraDenied ? 'Let’s get your camera working' : 'Camera access needed'}</h2>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-300">{cameraState === 'granted' ? isWorld ? 'Your camera is ready. Start the experience to enable motion tracking and view it full screen.' : 'Your camera is ready. Start the experience to view it full screen.' : cameraDenied ? `This experience needs your camera to ${isWorld ? 'track the world around you' : 'find the image target'}. Check the camera icon beside the address bar to allow access.` : `This experience uses your device camera${isWorld ? ' and motion sensors' : ''} to ${isWorld ? 'place content in the world around you' : 'recognize an image target'}. Your browser will ask for permission.`}</p>
-          {cameraState === 'granted' ? (
-            <button className="mt-7 w-full max-w-xs rounded-xl bg-[#ffd447] px-6 py-3.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174]" onClick={startExperience} type="button">Start experience</button>
-          ) : (
-            <button className="mt-7 w-full max-w-xs rounded-xl bg-[#ffd447] px-6 py-3.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={cameraState === 'requesting'} onClick={allowCamera} type="button">{cameraState === 'requesting' ? 'Waiting for permission...' : cameraDenied ? 'Try camera again' : 'Allow access'}</button>
-          )}
+          <p className="mx-auto max-w-sm text-lg font-bold leading-7 text-white">{cameraDenied ? 'Camera access was blocked. Allow it in your browser settings, then try again.' : 'This AR experience requires access to your device’s camera.'}</p>
+          <button className="mt-7 w-full max-w-xs rounded-xl bg-gradient-to-r from-[#58b9fb] via-[#c66bdb] to-[#ffd05a] px-6 py-3.5 text-base font-extrabold uppercase text-white disabled:opacity-60" disabled={cameraState === 'requesting'} onClick={allowCamera} type="button">{cameraState === 'requesting' ? 'Waiting for permission...' : cameraDenied ? 'Try again' : 'Allow access'}</button>
           {error && <p className="mt-4 text-sm text-rose-300" role="alert">{error}</p>}
-          {preview && <p className="mt-5 text-xs text-slate-400">Preview mode shows the camera without loading Unity or tracker scripts.</p>}
         </div>
       </div>}
 
-      {cameraState === 'ready' && <div className="absolute inset-x-0 bottom-0 z-20 bg-black/55 px-5 py-4 sm:px-8">
-        <p aria-live="polite" className="inline-block rounded-lg bg-black/55 px-3 py-2 text-sm text-white">{message}</p>
-        {!preview && missingScripts && <p className="mt-2 max-w-xl rounded-lg bg-black/65 px-3 py-2 text-sm text-amber-200">Tracking needs the AR Camera, {isWorld ? 'World' : 'Image'} Tracker, and OpenCV scripts in Game Management.</p>}
-        {error && <p className="mt-2 max-w-xl rounded-lg bg-black/65 px-3 py-2 text-sm text-rose-300" role="alert">{error}</p>}
+      {cameraState === 'ready' && !preview && (missingScripts || error) && <p className="absolute bottom-5 left-1/2 z-20 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg bg-black/80 px-4 py-3 text-center text-sm text-rose-200" role="alert">{error || `Tracking needs the AR Camera, ${isWorld ? 'World' : 'Image'} Tracker, and OpenCV scripts in Game Management.`}</p>}
+      {showTrackedVideo && trackedVideoUrl && <div className="absolute inset-0 z-30 grid place-items-center bg-black">
+        <video autoPlay className="h-full w-full object-contain" controls muted={videoMuted} playsInline ref={trackedVideoRef} src={resolveAssetUrl(trackedVideoUrl)} />
+        <button aria-label="Close video" className="absolute right-4 top-4 rounded-full bg-black/70 px-3 py-2 text-sm text-white" onClick={() => { videoDismissedRef.current = true; trackedVideoRef.current?.pause(); setShowTrackedVideo(false) }} type="button">Close</button>
+        {videoPlayBlocked && <button className="absolute bottom-8 rounded-xl bg-[#ffd447] px-5 py-3 font-bold text-slate-950" onClick={() => trackedVideoRef.current?.play().then(() => setVideoPlayBlocked(false)).catch(() => setVideoPlayBlocked(true))} type="button">Play video</button>}
+        {!videoPlayBlocked && videoMuted && <button className="absolute bottom-8 rounded-xl bg-black/75 px-5 py-3 font-semibold text-white" onClick={() => { setVideoMuted(false); trackedVideoRef.current.muted = false; trackedVideoRef.current.play().catch(() => setVideoPlayBlocked(true)) }} type="button">Tap for sound</button>}
       </div>}
     </main>
   )

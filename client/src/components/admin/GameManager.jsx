@@ -6,8 +6,8 @@ import ConfirmDialog from './ConfirmDialog.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
 import { formatDateTime } from '../../utils/dateTime.js'
 
-const emptyForm = { title: '', description: '', viewerType: 'basic', activeBuildId: '', status: 'draft' }
-const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#ffd447', emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '', targetImageName: '' }
+const emptyForm = { title: '', description: '', viewerType: 'basic', mobileOnly: true, activeBuildId: '', status: 'draft' }
+const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#ffd447', fillStyle: 'solid', fillColorEnd: '#ff9f43', emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '', targetImageName: '' }
 const slugify = (value) => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const relativeTime = (value) => {
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000))
@@ -127,6 +127,7 @@ function GameManager() {
       title: game.title || '',
       description: game.description || '',
       viewerType: game.viewerType || 'basic',
+      mobileOnly: game.mobileOnly !== false,
       activeBuildId: game.activeBuildId || '',
       status: game.status || 'draft',
     })
@@ -225,6 +226,9 @@ function GameManager() {
         <Field label="Viewer category">
           <ManagementSelect onChange={(viewerType) => setForm({ ...form, viewerType })} options={[{ value: 'basic', label: 'Basic viewer' }, { value: 'image', label: 'Image tracker' }, { value: 'world', label: 'World tracker' }]} value={form.viewerType} />
         </Field>
+        <Field label="Device access">
+          <ManagementSelect onChange={(value) => setForm({ ...form, mobileOnly: value === 'true' })} options={[{ value: 'true', label: 'Mobile only' }, { value: 'false', label: 'Desktop and mobile' }]} value={String(form.mobileOnly)} />
+        </Field>
         {editingId && (
           <Field label="Build">
             <ManagementSelect onChange={(activeBuildId) => setForm({ ...form, activeBuildId })} options={[{ value: '', label: 'No build selected' }, ...linkedBuilds.map((build) => ({ value: build._id, label: `${(build.description || `Build ${build.version}`).slice(0, 24)}${(build.description || '').length > 24 ? '...' : ''} - ${relativeTime(build.createdAt)}` }))]} value={form.activeBuildId} />
@@ -249,7 +253,9 @@ function GameManager() {
           </div>
           <Field label="Loading background color"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, backgroundColor: event.target.value })} type="color" value={assets.backgroundColor} /></Field>
           <Field label="Vertical alignment"><ManagementSelect onChange={(alignment) => setAssets({ ...assets, alignment })} options={['top', 'center', 'bottom'].map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} value={assets.alignment} /></Field>
+          <Field label="Loading bar fill style"><ManagementSelect onChange={(fillStyle) => setAssets({ ...assets, fillStyle })} options={[{ value: 'solid', label: 'Solid' }, { value: 'gradient', label: 'Gradient' }]} value={assets.fillStyle} /></Field>
           {[['fillColor', 'Loading bar fill'], ['emptyColor', 'Loading bar empty']].map(([field, label]) => <Field key={field} label={label}><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="color" value={assets[field]} /></Field>)}
+          {assets.fillStyle === 'gradient' && <Field label="Loading bar gradient end"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, fillColorEnd: event.target.value })} type="color" value={assets.fillColorEnd} /></Field>}
           {[['barWidth', 'Loading bar width (px)'], ['barHeight', 'Loading bar height (px)']].map(([field, label]) => <Field key={field} label={label}><input className={inputClass} min={field === 'barWidth' ? 40 : 2} max={field === 'barWidth' ? 1000 : 100} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="number" value={assets[field]} /></Field>)}
           <Field label="Loading bar border radius (px)"><input className={inputClass} min={0} max={50} onChange={(event) => setAssets({ ...assets, barRadius: event.target.value })} type="number" value={assets.barRadius} /></Field>
           <Field label="Text below loading bar (optional)"><input className={inputClass} maxLength={200} onChange={(event) => setAssets({ ...assets, loadingText: event.target.value })} value={assets.loadingText} /></Field>

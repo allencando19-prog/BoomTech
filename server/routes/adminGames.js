@@ -7,9 +7,9 @@ const gameUpload = require("../middleware/gameUpload");
 const { uploadUrl, removeStoredFile } = require("../config/uploads");
 
 const router = express.Router();
-const allowedFields = ["title", "description", "viewerType", "activeBuildId", "status"];
+const allowedFields = ["title", "description", "viewerType", "mobileOnly", "activeBuildId", "status"];
 const assetFiles = { logo: "logoUrl", targetImage: "targetImageUrl", arCamera: "arCameraUrl", tracker: "trackerUrl", opencv: "opencvUrl" };
-const assetFields = ["backgroundColor", "alignment", "fillColor", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText", "targetImageName"];
+const assetFields = ["backgroundColor", "alignment", "fillColor", "fillStyle", "fillColorEnd", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText", "targetImageName"];
 const hexColor = /^#[0-9a-fA-F]{6}$/;
 const slugify = (title) => title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const targetName = (filename) => filename.replace(/\.[^.]+$/, "").replace(/_/g, " ");
@@ -42,7 +42,7 @@ function cleanupNewAssets(assets) {
 }
 
 function invalidAssets(assets) {
-  return ["backgroundColor", "fillColor", "emptyColor"].some((field) => assets[field] !== undefined && !hexColor.test(assets[field]))
+  return ["backgroundColor", "fillColor", "fillColorEnd", "emptyColor"].some((field) => assets[field] !== undefined && !hexColor.test(assets[field]))
     || new Set((assets.targetImages || []).map((target) => target.name.toLowerCase())).size !== (assets.targetImages || []).length
     || Boolean(assets.targetImageUrl && assets.targetImages?.length);
 }
