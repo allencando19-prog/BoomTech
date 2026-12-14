@@ -9,9 +9,11 @@ function formatTime(value) {
 }
 
 function PlayManager() {
+  const pageSize = 10
   const [stats, setStats] = useState({ totalPlays: 0, games: [] })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
 
   useEffect(() => {
     let active = true
@@ -23,6 +25,15 @@ function PlayManager() {
   }, [])
 
   const playedGames = stats.games.filter((game) => game.count > 0).length
+  const pageCount = Math.ceil(stats.games.length / pageSize)
+  const visibleGames = stats.games.slice((page - 1) * pageSize, page * pageSize)
+  const pageItems = pageCount <= 5
+    ? Array.from({ length: pageCount }, (_, index) => index + 1)
+    : [...new Set([1, page - 1, page, page + 1, pageCount].filter((number) => number >= 1 && number <= pageCount))]
+
+  useEffect(() => {
+    setPage((current) => Math.min(current, Math.max(1, pageCount)))
+  }, [pageCount])
 
   return (
     <div className="space-y-8">
@@ -38,7 +49,7 @@ function PlayManager() {
           <div className="play-table overflow-x-auto rounded-2xl border border-white/10">
             <table className="w-max min-w-full border-collapse text-left text-sm">
               <thead><tr><th scope="col">Game</th><th scope="col">UUID</th><th scope="col">Game ID</th><th scope="col">Created at</th><th scope="col">Updated at</th><th scope="col">Last played</th><th scope="col">Plays</th></tr></thead>
-              <tbody>{stats.games.map((game) => (
+              <tbody>{visibleGames.map((game) => (
                 <tr key={game.gameId}>
                   <td className="min-w-44"><span className="font-semibold text-white">{game.title}</span><div className="mt-1 flex items-center gap-2 text-xs capitalize text-slate-400"><StatusBadge value={game.status} />{game.viewerType && `${game.viewerType} viewer`}</div></td>
                   <td className="min-w-64 max-w-80 break-all font-mono text-xs text-slate-300">{game.uuid || '—'}</td>
@@ -52,6 +63,16 @@ function PlayManager() {
             </table>
           </div>
         )}
+        {!loading && pageCount > 1 && <nav aria-label="Play management pages" className="play-pagination flex flex-wrap items-center justify-center gap-1 pt-2">
+          <button aria-label="First page" className="play-page-button" disabled={page === 1} onClick={() => setPage(1)} type="button">|&lt;</button>
+          <button aria-label="Previous page" className="play-page-button" disabled={page === 1} onClick={() => setPage((current) => current - 1)} type="button">&lt;</button>
+          {pageItems.map((pageNumber, index) => <span className="contents" key={pageNumber}>
+            {index > 0 && pageNumber - pageItems[index - 1] > 1 && <span aria-hidden="true" className="play-page-ellipsis">…</span>}
+            <button aria-current={page === pageNumber ? 'page' : undefined} aria-label={`Page ${pageNumber}`} className="play-page-button" onClick={() => setPage(pageNumber)} type="button">{pageNumber}</button>
+          </span>)}
+          <button aria-label="Next page" className="play-page-button" disabled={page === pageCount} onClick={() => setPage((current) => current + 1)} type="button">&gt;</button>
+          <button aria-label="Last page" className="play-page-button" disabled={page === pageCount} onClick={() => setPage(pageCount)} type="button">&gt;|</button>
+        </nav>}
       </section>
     </div>
   )
