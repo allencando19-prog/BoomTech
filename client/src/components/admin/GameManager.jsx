@@ -7,7 +7,7 @@ import ManagementSelect from './ManagementSelect.jsx'
 import { formatDateTime } from '../../utils/dateTime.js'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', mobileOnly: true, activeBuildId: '', status: 'draft' }
-const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#ffd447', fillStyle: 'solid', fillColorEnd: '#ff9f43', emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '', targetImageName: '' }
+const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#58b9fb', fillStyle: 'gradient', fillColorMid1: '#a282ef', fillColorMid2: '#ed5b9c', fillColorEnd: '#ffd05a', emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '', targetImageName: '' }
 const slugify = (value) => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const relativeTime = (value) => {
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000))
@@ -254,8 +254,11 @@ function GameManager() {
           <Field label="Loading background color"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, backgroundColor: event.target.value })} type="color" value={assets.backgroundColor} /></Field>
           <Field label="Vertical alignment"><ManagementSelect onChange={(alignment) => setAssets({ ...assets, alignment })} options={['top', 'center', 'bottom'].map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} value={assets.alignment} /></Field>
           <Field label="Loading bar fill style"><ManagementSelect onChange={(fillStyle) => setAssets({ ...assets, fillStyle })} options={[{ value: 'solid', label: 'Solid' }, { value: 'gradient', label: 'Gradient' }]} value={assets.fillStyle} /></Field>
-          {[['fillColor', 'Loading bar fill'], ['emptyColor', 'Loading bar empty']].map(([field, label]) => <Field key={field} label={label}><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="color" value={assets[field]} /></Field>)}
-          {assets.fillStyle === 'gradient' && <Field label="Loading bar gradient end"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, fillColorEnd: event.target.value })} type="color" value={assets.fillColorEnd} /></Field>}
+          {(assets.fillStyle === 'gradient'
+            ? [['fillColor', 'Gradient color 1'], ['fillColorMid1', 'Gradient color 2'], ['fillColorMid2', 'Gradient color 3'], ['fillColorEnd', 'Gradient color 4']]
+            : [['fillColor', 'Loading bar fill']]
+          ).map(([field, label]) => <Field key={field} label={label}><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="color" value={assets[field] || emptyAssets[field]} /></Field>)}
+          <Field label="Loading bar empty"><input className={`${inputClass} h-12`} onChange={(event) => setAssets({ ...assets, emptyColor: event.target.value })} type="color" value={assets.emptyColor} /></Field>
           {[['barWidth', 'Loading bar width (px)'], ['barHeight', 'Loading bar height (px)']].map(([field, label]) => <Field key={field} label={label}><input className={inputClass} min={field === 'barWidth' ? 40 : 2} max={field === 'barWidth' ? 1000 : 100} onChange={(event) => setAssets({ ...assets, [field]: event.target.value })} type="number" value={assets[field]} /></Field>)}
           <Field label="Loading bar border radius (px)"><input className={inputClass} min={0} max={50} onChange={(event) => setAssets({ ...assets, barRadius: event.target.value })} type="number" value={assets.barRadius} /></Field>
           <Field label="Text below loading bar (optional)"><input className={inputClass} maxLength={200} onChange={(event) => setAssets({ ...assets, loadingText: event.target.value })} value={assets.loadingText} /></Field>

@@ -64,7 +64,7 @@ function UnityPlayer({ build, game, onBeforeLoad, onReady, transparent = false }
         <div className={`absolute inset-0 flex justify-center ${alignment} py-10`} style={{ backgroundColor: assets.backgroundColor || '#111216' }}>
           <div className="text-center">
             {assets.logoUrl && <img alt={game.title} className="mx-auto mb-5 max-h-28 max-w-64 object-contain" src={resolveAssetUrl(assets.logoUrl)} />}
-            <div className="mx-auto mt-3 overflow-hidden" style={{ width: Math.min(Number(assets.barWidth) || 256, 1000), maxWidth: '85vw', height: Number(assets.barHeight) || 8, borderRadius: `${Math.min(Number(assets.barRadius ?? 4), 50)}px`, backgroundColor: assets.emptyColor || '#333333' }}><div className="h-full transition-[width]" style={{ width: `${progress * 100}%`, background: assets.fillStyle === 'gradient' ? `linear-gradient(90deg, ${assets.fillColor || '#ffd447'}, ${assets.fillColorEnd || '#ff9f43'})` : assets.fillColor || '#ffd447' }} /></div>
+            <div className="mx-auto mt-3 overflow-hidden" style={{ width: Math.min(Number(assets.barWidth) || 256, 1000), maxWidth: '85vw', height: Number(assets.barHeight) || 8, borderRadius: `${Math.min(Number(assets.barRadius ?? 4), 50)}px`, backgroundColor: assets.emptyColor || '#333333' }}><div className="h-full transition-[width]" style={{ width: `${progress * 100}%`, background: assets.fillStyle === 'solid' ? assets.fillColor || '#ffd447' : `linear-gradient(90deg, ${assets.fillColor || '#58b9fb'}, ${assets.fillColorMid1 || '#a282ef'}, ${assets.fillColorMid2 || '#ed5b9c'}, ${assets.fillColorEnd || '#ffd05a'})` }} /></div>
             {assets.loadingText && <p className="mt-3 text-sm text-slate-300">{assets.loadingText}</p>}
           </div>
         </div>
