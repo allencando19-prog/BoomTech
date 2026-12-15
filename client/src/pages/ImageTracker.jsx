@@ -44,6 +44,8 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image', rec
     : targetImageUrl ? [{ name: assets.targetImageName || game.title, url: targetImageUrl }] : []
   const missingTarget = !isWorld && targetImages.length === 0
   const showTargetGuide = !isWorld && !preview && Boolean(assets.targetImageName) && targetImages.length === 1 && Boolean(unityInstance) && !targetFound
+  const experienceCanShowCamera = isWorld || experienceStarted
+  const showCameraVideo = cameraState === 'ready' && experienceCanShowCamera && !legacyTracker && Boolean(unityInstance)
   const onUnityReady = useCallback((instance) => setUnityInstance(instance), [])
   const prepareTracker = useCallback((canvas) => window[bridgeName]?.prepare?.({ canvas, videoCanvas: videoCanvasRef.current, cameraVideo: videoRef.current, opencvUrl: resolveAssetUrl(trackerScripts.opencvUrl) }), [trackerScripts.opencvUrl, bridgeName])
 
@@ -162,8 +164,8 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image', rec
   return (
     <main data-theme={theme} className="image-tracker-page fixed inset-0 overflow-hidden bg-[#111216] text-white">
       {!isWorld && targetImages.map((target) => <imagetarget hidden id={target.name} key={target.url} src={resolveAssetUrl(target.url)} />)}
-      <video aria-label={`${trackerLabel} camera`} autoPlay className={`pointer-events-none absolute inset-0 ${cameraState === 'ready' && !legacyTracker ? 'h-full w-full object-cover' : 'size-px opacity-0'}`} id="webcam-video" muted playsInline ref={videoRef} />
-      {!preview && legacyTracker && <canvas className="absolute inset-0 h-full w-full object-cover" id="video-canvas" ref={videoCanvasRef} />}
+      <video aria-label={`${trackerLabel} camera`} autoPlay className={`pointer-events-none absolute inset-0 ${showCameraVideo ? 'h-full w-full object-cover' : 'size-px opacity-0'}`} id="webcam-video" muted playsInline ref={videoRef} />
+      {!preview && legacyTracker && experienceCanShowCamera && <canvas className="absolute inset-0 h-full w-full object-cover" id="video-canvas" ref={videoCanvasRef} />}
       {!preview && cameraState === 'ready' && scriptsReady && <div className="absolute inset-0">
         <UnityPlayer build={game.activeBuild} game={game} onBeforeLoad={prepareTracker} onReady={onUnityReady} recordPlayOnLoad={recordPlays} transparent />
       </div>}
