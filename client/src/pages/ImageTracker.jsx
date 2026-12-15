@@ -25,6 +25,7 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image', rec
   const streamRef = useRef(null)
   const trackerRef = useRef(null)
   const [cameraState, setCameraState] = useState('idle')
+  const [experienceStarted, setExperienceStarted] = useState(false)
   const [scriptsReady, setScriptsReady] = useState(false)
   const [legacyTracker, setLegacyTracker] = useState(false)
   const [unityInstance, setUnityInstance] = useState(null)
@@ -166,8 +167,11 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image', rec
       {!isWorld && targetImages.map((target) => <imagetarget hidden id={target.name} key={target.url} src={resolveAssetUrl(target.url)} />)}
       <video aria-label={`${trackerLabel} camera`} autoPlay className={`pointer-events-none absolute inset-0 ${showCameraVideo ? 'h-full w-full object-cover' : 'size-px opacity-0'}`} id="webcam-video" muted playsInline ref={videoRef} />
       {!preview && legacyTracker && experienceCanShowCamera && <canvas className="absolute inset-0 h-full w-full object-cover" id="video-canvas" ref={videoCanvasRef} />}
-      {!preview && cameraState === 'ready' && scriptsReady && <div className="absolute inset-0">
+      {!preview && cameraState === 'ready' && scriptsReady && (isWorld || experienceStarted) && <div className="absolute inset-0">
         <UnityPlayer build={game.activeBuild} game={game} onBeforeLoad={prepareTracker} onReady={onUnityReady} recordPlayOnLoad={recordPlays} transparent />
+      </div>}
+      {!preview && !isWorld && cameraState === 'ready' && !experienceStarted && <div className="absolute inset-0 z-20 grid place-items-center bg-[#111216] px-5">
+        <button className="w-full max-w-xs rounded-xl bg-gradient-to-r from-[#58b9fb] via-[#c66bdb] to-[#ffd05a] px-6 py-3.5 text-base font-extrabold uppercase text-white" onClick={() => setExperienceStarted(true)} type="button">Start Experience</button>
       </div>}
       {showTargetGuide && <div className="pointer-events-none absolute left-3 top-3 z-10 w-28 rounded-lg bg-black/65 p-2 text-center text-white shadow-lg">
         <img alt={`Image to scan for ${game.title}`} className="max-h-24 w-full object-contain" src={resolveAssetUrl(targetImages[0].url)} />
