@@ -30,6 +30,7 @@ const gameSchema = new mongoose.Schema(
       opencvUrl: { type: String, default: "" },
       targetImageUrl: { type: String, default: "" },
       targetImageName: { type: String, trim: true, maxlength: 100, default: "" },
+      trackerPackage: { type: String, enum: ["custom", "nido"], default: "custom" },
       targetImages: [{ name: { type: String, required: true }, url: { type: String, required: true } }],
     },
     viewerType: {

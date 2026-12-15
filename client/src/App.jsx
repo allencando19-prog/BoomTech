@@ -3,11 +3,13 @@ import Auth from './pages/Auth.jsx'
 import Home from './pages/Home.jsx'
 import Viewer from './pages/Viewer.jsx'
 import ImageTrackerPreview from './pages/ImageTrackerPreview.jsx'
+import ImageTrackerTest from './pages/ImageTrackerTest.jsx'
 import { getSession, signOut } from './services/auth.js'
 
 const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
 const isAdminPath = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/')
 const isViewerPath = ['/viewer/', '/image-tracker/', '/world-tracker/'].some((prefix) => normalizedPath.startsWith(prefix))
+const isImageTrackerTestPath = normalizedPath === '/image-tracker-test'
 const isImagePreviewPath = normalizedPath.startsWith('/admin/image-tracker-preview/')
 const isWorldPreviewPath = normalizedPath.startsWith('/admin/world-tracker-preview/')
 const viewerId = isViewerPath ? normalizedPath.split('/')[2] : ''
@@ -27,7 +29,7 @@ function App() {
   useEffect(() => {
     let active = true
 
-    if (!isViewerPath) {
+    if (!isViewerPath && !isImageTrackerTestPath) {
       getSession()
         .then((currentUser) => {
           if (active) setUser(currentUser)
@@ -67,6 +69,10 @@ function App() {
 
   if (isViewerPath) {
     return <Viewer gameId={viewerId} theme={theme} />
+  }
+
+  if (isImageTrackerTestPath) {
+    return <ImageTrackerTest theme={theme} />
   }
 
   if (!isAdminPath) {

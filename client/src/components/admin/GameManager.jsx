@@ -7,7 +7,7 @@ import ManagementSelect from './ManagementSelect.jsx'
 import { formatDateTime } from '../../utils/dateTime.js'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', mobileOnly: true, activeBuildId: '', status: 'draft' }
-const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#60a5fa', fillColorSolid: '#ffd447', fillStyle: 'gradient', fillColorMid1: '#ed5b9c', fillColorMid2: '#ffd447', fillColorEnd: '#ffd05a', fillColorStopCount: 3, fillColorStopPositions: [0, 50, 100], emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '', targetImageName: '' }
+const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#60a5fa', fillColorSolid: '#ffd447', fillStyle: 'gradient', fillColorMid1: '#ed5b9c', fillColorMid2: '#ffd447', fillColorEnd: '#ffd05a', fillColorStopCount: 3, fillColorStopPositions: [0, 50, 100], emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '', targetImageName: '', trackerPackage: 'custom' }
 const gradientStops = [
   ['fillColor', 'Gradient color 1'],
   ['fillColorMid1', 'Gradient color 2'],
@@ -228,6 +228,14 @@ function GameManager() {
       setError('Choose either one target image or a set of image targets.')
       return
     }
+    if (form.status === 'published' && form.viewerType === 'image'
+      && !files.targetImage && !targetFiles.length
+      && !savedAssets.targetImageUrl && !savedAssets.targetImages?.length) {
+      setTab('assets')
+      setAssetTab('scripts')
+      setError('Upload a target image before publishing this image tracker game.')
+      return
+    }
     setSaving(true)
     setError('')
     setSuccess('')
@@ -356,6 +364,10 @@ function GameManager() {
           </div>
           {form.viewerType !== 'basic' && <div className={assetTab === 'scripts' ? 'space-y-4' : 'hidden'}>
             <p className="text-sm text-slate-400">{form.viewerType === 'image' ? 'Image Tracker' : 'World Tracker'} scripts</p>
+            {form.viewerType === 'image' && <Field label="Tracker package">
+              <ManagementSelect onChange={(trackerPackage) => setAssets((current) => ({ ...current, trackerPackage }))} options={[{ value: 'custom', label: 'Uploaded scripts' }, { value: 'nido', label: 'Bundled Nido tracker' }]} value={assets.trackerPackage} />
+              {assets.trackerPackage === 'nido' && <p className="mt-2 text-xs text-slate-500">Use the tracker scripts from the working Nido demo. Your saved target images and selected Unity build are still used. The target name must match the name expected by that build.</p>}
+            </Field>}
             {form.viewerType === 'image' && <div className="space-y-3">
               <GameFilePicker accept=".png,.jpg,.jpeg,.webp" file={files.targetImage} key={`${fileKey}-targetImage`} label="Target image" onChange={(file) => {
                 setFiles((current) => ({ ...current, targetImage: file }))
@@ -371,7 +383,7 @@ function GameManager() {
               {targetFiles.length > 0 && <p className="mt-2 text-xs text-slate-300">Selected: {targetFiles.map((file) => file.name).join(', ')}</p>}
               {savedAssets.targetImages?.length > 0 && <div className="mt-2 space-y-1 text-xs text-slate-400">Saved targets: {savedAssets.targetImages.map((target) => <div key={target.url}><a className="text-sky-300 hover:underline" href={resolveAssetUrl(target.url)} rel="noreferrer" target="_blank">{target.name}</a></div>)}</div>}
             </div>}
-            {[['arCamera', 'AR Camera JavaScript', 'arCameraUrl'], ['tracker', `${form.viewerType === 'image' ? 'Image' : 'World'} Tracker JavaScript`, 'trackerUrl'], ['opencv', 'OpenCV JavaScript', 'opencvUrl']].map(([field, label, urlField]) => <GameFilePicker accept=".js" file={files[field]} key={`${fileKey}-${field}`} label={label} onChange={(file) => setFiles((current) => ({ ...current, [field]: file }))} savedUrl={savedAssets[urlField]} />)}
+            {(form.viewerType !== 'image' || assets.trackerPackage !== 'nido') && [['arCamera', 'AR Camera JavaScript', 'arCameraUrl'], ['tracker', `${form.viewerType === 'image' ? 'Image' : 'World'} Tracker JavaScript`, 'trackerUrl'], ['opencv', 'OpenCV JavaScript', 'opencvUrl']].map(([field, label, urlField]) => <GameFilePicker accept=".js" file={files[field]} key={`${fileKey}-${field}`} label={label} onChange={(file) => setFiles((current) => ({ ...current, [field]: file }))} savedUrl={savedAssets[urlField]} />)}
           </div>}
         </div>
         <div className="flex items-center gap-3 pt-1">

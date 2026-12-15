@@ -9,7 +9,7 @@ const { uploadUrl, removeStoredFile } = require("../config/uploads");
 const router = express.Router();
 const allowedFields = ["title", "description", "viewerType", "mobileOnly", "activeBuildId", "status"];
 const assetFiles = { logo: "logoUrl", targetImage: "targetImageUrl", arCamera: "arCameraUrl", tracker: "trackerUrl", opencv: "opencvUrl" };
-const assetFields = ["backgroundColor", "alignment", "fillColor", "fillColorSolid", "fillStyle", "fillColorMid1", "fillColorMid2", "fillColorEnd", "fillColorStopCount", "fillColorStopPositions", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText", "targetImageName"];
+const assetFields = ["backgroundColor", "alignment", "fillColor", "fillColorSolid", "fillStyle", "fillColorMid1", "fillColorMid2", "fillColorEnd", "fillColorStopCount", "fillColorStopPositions", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText", "targetImageName", "trackerPackage"];
 const hexColor = /^#[0-9a-fA-F]{6}$/;
 const slugify = (title) => title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const targetName = (filename) => filename.replace(/\.[^.]+$/, "").replace(/_/g, " ");
@@ -58,9 +58,14 @@ function invalidAssets(assets) {
       || assets.fillColorStopPositions.some((position) => !Number.isFinite(Number(position)) || Number(position) < 0 || Number(position) > 100)
       || (assets.fillColorStopCount !== undefined && assets.fillColorStopPositions.length !== Number(assets.fillColorStopCount))));
   return invalidStops
+    || (assets.trackerPackage !== undefined && !["custom", "nido"].includes(assets.trackerPackage))
     || ["backgroundColor", "fillColor", "fillColorSolid", "fillColorMid1", "fillColorMid2", "fillColorEnd", "emptyColor"].some((field) => assets[field] !== undefined && !hexColor.test(assets[field]))
     || new Set((assets.targetImages || []).map((target) => target.name.toLowerCase())).size !== (assets.targetImages || []).length
     || Boolean(assets.targetImageUrl && assets.targetImages?.length);
+}
+
+function hasImageTarget(assets) {
+  return Boolean(assets.targetImageUrl || assets.targetImages?.length);
 }
 
 async function uniqueSlug(title, exceptId) {
@@ -151,6 +156,12 @@ router.patch("/:id", gameUpload, async (req, res) => {
     if ((data.status || game.status) === "published" && !selectedBuild) {
       cleanupNewAssets(assets);
       return res.status(400).json({ message: "Published games require a ready active build." });
+    }
+    if ((data.status || game.status) === "published"
+      && (data.viewerType || game.viewerType) === "image"
+      && !hasImageTarget({ ...game.assets, ...assets })) {
+      cleanupNewAssets(assets);
+      return res.status(400).json({ message: "Upload a target image before publishing an image tracker game." });
     }
 
     const replaced = Object.values(assetFiles).map((field) => assets[field] && game.assets?.[field]).filter(Boolean);
