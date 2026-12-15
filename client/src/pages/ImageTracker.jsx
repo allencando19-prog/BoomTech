@@ -162,14 +162,14 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image', rec
   return (
     <main data-theme={theme} className="image-tracker-page fixed inset-0 overflow-hidden bg-[#111216] text-white">
       {!isWorld && targetImages.map((target) => <imagetarget hidden id={target.name} key={target.url} src={resolveAssetUrl(target.url)} />)}
-      <video aria-label={`${trackerLabel} camera`} autoPlay className={`pointer-events-none absolute inset-0 ${showTargetGuide ? 'z-10 h-full w-full object-cover' : cameraState === 'ready' && !legacyTracker ? 'h-full w-full object-cover' : 'size-px opacity-0'}`} id="webcam-video" muted playsInline ref={videoRef} />
+      <video aria-label={`${trackerLabel} camera`} autoPlay className={`pointer-events-none absolute inset-0 ${cameraState === 'ready' && !legacyTracker ? 'h-full w-full object-cover' : 'size-px opacity-0'}`} id="webcam-video" muted playsInline ref={videoRef} />
       {!preview && legacyTracker && <canvas className="absolute inset-0 h-full w-full object-cover" id="video-canvas" ref={videoCanvasRef} />}
       {!preview && cameraState === 'ready' && scriptsReady && <div className="absolute inset-0">
         <UnityPlayer build={game.activeBuild} game={game} onBeforeLoad={prepareTracker} onReady={onUnityReady} recordPlayOnLoad={recordPlays} transparent />
       </div>}
-      {showTargetGuide && <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-5 px-6 text-center">
-        <img alt={`Image to scan for ${game.title}`} className="max-h-[40vh] max-w-full object-contain opacity-60 mix-blend-multiply" src={resolveAssetUrl(targetImages[0].url)} />
-        <p className="rounded-lg bg-black/65 px-4 py-2 text-lg font-semibold text-white">Point your camera at this image</p>
+      {showTargetGuide && <div className="pointer-events-none absolute left-3 top-3 z-10 w-28 rounded-lg bg-black/65 p-2 text-center text-white shadow-lg">
+        <img alt={`Image to scan for ${game.title}`} className="max-h-24 w-full object-contain" src={resolveAssetUrl(targetImages[0].url)} />
+        <p className="mt-1 text-xs font-semibold">Point your camera at this image</p>
       </div>}
       {preview && <a className="absolute right-4 top-4 z-20 rounded-lg border border-white/20 bg-black/60 px-3 py-2 text-sm text-white" href="/admin/game-management">Back to games</a>}
 
