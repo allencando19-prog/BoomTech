@@ -3,11 +3,13 @@ import Auth from './pages/Auth.jsx'
 import Home from './pages/Home.jsx'
 import Viewer from './pages/Viewer.jsx'
 import ImageTrackerPreview from './pages/ImageTrackerPreview.jsx'
+import ImageTrackerTest from './pages/ImageTrackerTest.jsx'
 import { getSession, signOut } from './services/auth.js'
 
 const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
 const isAdminPath = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/')
-const isViewerPath = normalizedPath.startsWith('/viewer/') || normalizedPath.startsWith('/image-tracker/')
+const isImageTrackerTestPath = normalizedPath === '/image-tracker-test'
+const isViewerPath = normalizedPath.startsWith('/viewer/') || normalizedPath.startsWith('/image-tracker/') || isImageTrackerTestPath
 const isImagePreviewPath = normalizedPath.startsWith('/admin/image-tracker-preview/')
 const viewerId = isViewerPath ? normalizedPath.split('/')[2] : ''
 const previewId = isImagePreviewPath ? normalizedPath.split('/')[3] : ''
@@ -62,6 +64,10 @@ function App() {
     } catch (error) {
       setSignOutError(error.message)
     }
+  }
+
+  if (isImageTrackerTestPath) {
+    return <ImageTrackerTest theme={theme} />
   }
 
   if (isViewerPath) {

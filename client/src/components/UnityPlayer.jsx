@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { recordPlay, resolveAssetUrl } from '../services/content.js'
 
-function UnityPlayer({ build, game, onBeforeLoad, onReady, transparent = false }) {
+function UnityPlayer({ build, game, onBeforeLoad, onReady, transparent = false, recordPlayOnLoad = true }) {
   const canvasRef = useRef(null)
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')
@@ -25,8 +25,9 @@ function UnityPlayer({ build, game, onBeforeLoad, onReady, transparent = false }
             dataUrl: resolveAssetUrl(build.dataUrl),
             frameworkUrl: resolveAssetUrl(build.frameworkUrl),
             codeUrl: resolveAssetUrl(build.wasmUrl),
+            streamingAssetsUrl: build.streamingAssetsUrl || 'StreamingAssets',
             companyName: 'BoomTech',
-            productName: game.title,
+            productName: game.unityProductName || game.title,
             productVersion: build.version,
           },
           (value) => { if (active) setProgress(value) },
@@ -34,7 +35,9 @@ function UnityPlayer({ build, game, onBeforeLoad, onReady, transparent = false }
         if (active) {
           setProgress(1)
           onReady?.(unityInstance)
-          recordPlay(game._id).catch((reportError) => console.error('Play recording failed:', reportError))
+          if (recordPlayOnLoad && game._id) {
+            recordPlay(game._id).catch((reportError) => console.error('Play recording failed:', reportError))
+          }
         } else if (unityInstance?.Quit) {
           unityInstance.Quit().catch(() => {})
         }
@@ -51,7 +54,7 @@ function UnityPlayer({ build, game, onBeforeLoad, onReady, transparent = false }
       script.remove()
       if (unityInstance?.Quit) unityInstance.Quit().catch(() => {})
     }
-  }, [build, game, onBeforeLoad, onReady])
+  }, [build, game, onBeforeLoad, onReady, recordPlayOnLoad])
 
   const assets = game.assets || {}
   const alignment = { top: 'items-start', center: 'items-center', bottom: 'items-end' }[assets.alignment] || 'items-center'
