@@ -43,7 +43,6 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image', rec
     ? assets.targetImages
     : targetImageUrl ? [{ name: assets.targetImageName || game.title, url: targetImageUrl }] : []
   const missingTarget = !isWorld && targetImages.length === 0
-  const showTargetGuide = !isWorld && !preview && Boolean(assets.targetImageName) && targetImages.length === 1 && Boolean(unityInstance) && !targetFound
   const showCameraVideo = cameraState === 'ready' && (preview || (!legacyTracker && Boolean(unityInstance)))
   const showCameraCanvas = cameraState === 'ready' && Boolean(unityInstance)
   const onUnityReady = useCallback((instance) => setUnityInstance(instance), [])
@@ -168,10 +167,6 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image', rec
       {!preview && legacyTracker && <canvas className={`pointer-events-none absolute inset-0 ${showCameraCanvas ? 'h-full w-full object-cover' : 'size-px opacity-0'}`} id="video-canvas" ref={videoCanvasRef} />}
       {!preview && cameraState === 'ready' && scriptsReady && <div className="absolute inset-0">
         <UnityPlayer build={game.activeBuild} game={game} onBeforeLoad={prepareTracker} onReady={onUnityReady} recordPlayOnLoad={recordPlays} transparent />
-      </div>}
-      {showTargetGuide && <div className="pointer-events-none absolute left-3 top-3 z-10 w-28 rounded-lg bg-black/65 p-2 text-center text-white shadow-lg">
-        <img alt={`Image to scan for ${game.title}`} className="max-h-24 w-full object-contain" src={resolveAssetUrl(targetImages[0].url)} />
-        <p className="mt-1 text-xs font-semibold">Point your camera at this image</p>
       </div>}
       {preview && <a className="absolute right-4 top-4 z-20 rounded-lg border border-white/20 bg-black/60 px-3 py-2 text-sm text-white" href="/admin/game-management">Back to games</a>}
 
