@@ -47,6 +47,10 @@ if (typeof ARCamera === 'function' && typeof WorldTracker === 'function') {
       }
     },
     async start({ unityInstance }) {
+      const module = unityInstance.Module
+      if (typeof module?._malloc !== 'function' && typeof module?.asm?.malloc === 'function') {
+        module._malloc = module.asm.malloc
+      }
       window.unityInstance = unityInstance
       try {
         await window.StartWebcam()
