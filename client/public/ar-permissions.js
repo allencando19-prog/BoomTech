@@ -20,7 +20,8 @@
   window.RequestARPermissions = (object, method) => {
     const stream = document.getElementById('webcam-video')?.srcObject
     const allowed = Boolean(stream?.getVideoTracks().some((track) => track.readyState === 'live'))
-    const result = allowed ? 'true' : 'false'
+    // The Unity ARPermissions component handles these result names.
+    const result = allowed ? 'granted' : 'camera_denied'
     if (unityInstance) unityInstance.SendMessage(object, method, result)
     else pending.push([object, method, result])
     return allowed
