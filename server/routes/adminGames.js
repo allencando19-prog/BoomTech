@@ -2,13 +2,12 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Game = require("../models/Game");
 const Build = require("../models/Build");
-const { removeBuildFiles } = require("../utils/buildFiles");
 const gameUpload = require("../middleware/gameUpload");
 const { uploadUrl, removeStoredFile } = require("../config/uploads");
 
 const router = express.Router();
 const allowedFields = ["title", "description", "viewerType", "mobileOnly", "activeBuildId", "status"];
-const assetFiles = { logo: "logoUrl", targetImage: "targetImageUrl", arCamera: "arCameraUrl", tracker: "trackerUrl", opencv: "opencvUrl" };
+const { assetFiles, cleanupGameAssets } = require("../utils/gameFiles");
 const assetFields = ["backgroundColor", "alignment", "fillColor", "fillColorSolid", "fillStyle", "fillColorMid1", "fillColorMid2", "fillColorEnd", "fillColorStopCount", "fillColorStopPositions", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText", "targetImageName", "trackerPackage"];
 const hexColor = /^#[0-9a-fA-F]{6}$/;
 const slugify = (title) => title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -44,11 +43,6 @@ function assetData(req) {
     }));
   }
   return assets;
-}
-
-function cleanupNewAssets(assets) {
-  for (const field of Object.values(assetFiles)) removeStoredFile(assets[field]);
-  for (const target of assets.targetImages || []) removeStoredFile(target.url);
 }
 
 function invalidAssets(assets) {
@@ -88,12 +82,12 @@ function gameData(body = {}) {
 async function validateActiveBuild(gameId, activeBuildId) {
   if (!activeBuildId) return null;
   if (!mongoose.isValidObjectId(activeBuildId)) return false;
-  return Build.findOne({ _id: activeBuildId, gameId, status: "ready" });
+  return Build.findOne({ _id: activeBuildId, gameId, deletedAt: null, status: "ready" });
 }
 
 router.get("/", async (_req, res) => {
   try {
-    const games = await Game.find().sort({ updatedAt: -1 });
+    const games = await Game.find({ deletedAt: null }).sort({ updatedAt: -1 });
     return res.json({ games });
   } catch (error) {
     console.error("Admin game listing failed:", error);
@@ -105,11 +99,11 @@ router.post("/", gameUpload, async (req, res) => {
   const data = gameData(req.body);
   const assets = assetData(req);
   if (!data.title || !slugify(data.title) || invalidAssets(assets)) {
-    cleanupNewAssets(assets);
+    cleanupGameAssets(assets);
     return res.status(400).json({ message: "Enter a valid game title and asset colors." });
   }
   if (data.status === "published") {
-    cleanupNewAssets(assets);
+    cleanupGameAssets(assets);
     return res.status(400).json({ message: "Create a ready build before publishing the game." });
   }
   try {
@@ -118,7 +112,7 @@ router.post("/", gameUpload, async (req, res) => {
     res.locals.auditTarget = { id: game.id, name: game.title };
     return res.status(201).json({ game });
   } catch (error) {
-    cleanupNewAssets(assets);
+    cleanupGameAssets(assets);
     if (error.code === 11000) return res.status(409).json({ message: "That game URL is already in use. Please try again." });
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: "Check the game details and try again." });
@@ -131,18 +125,18 @@ router.post("/", gameUpload, async (req, res) => {
 router.patch("/:id", gameUpload, async (req, res) => {
   const assets = assetData(req);
   if (!mongoose.isValidObjectId(req.params.id)) {
-    cleanupNewAssets(assets);
+    cleanupGameAssets(assets);
     return res.status(404).json({ message: "Game not found." });
   }
   const data = gameData(req.body);
   try {
-    const game = await Game.findById(req.params.id);
+    const game = await Game.findOne({ _id: req.params.id, deletedAt: null });
     if (!game) {
-      cleanupNewAssets(assets);
+      cleanupGameAssets(assets);
       return res.status(404).json({ message: "Game not found." });
     }
     if (invalidAssets(assets) || (data.title !== undefined && !slugify(data.title))) {
-      cleanupNewAssets(assets);
+      cleanupGameAssets(assets);
       return res.status(400).json({ message: "Enter a valid game title and asset colors." });
     }
 
@@ -151,17 +145,17 @@ router.patch("/:id", gameUpload, async (req, res) => {
       : game.activeBuildId;
     const selectedBuild = await validateActiveBuild(game.id, selectedBuildId);
     if (selectedBuildId && !selectedBuild) {
-      cleanupNewAssets(assets);
+      cleanupGameAssets(assets);
       return res.status(400).json({ message: "Select a ready build linked to this game." });
     }
     if ((data.status || game.status) === "published" && !selectedBuild) {
-      cleanupNewAssets(assets);
+      cleanupGameAssets(assets);
       return res.status(400).json({ message: "Published games require a ready active build." });
     }
     if ((data.status || game.status) === "published"
       && (data.viewerType || game.viewerType) === "image"
       && !hasImageTarget({ ...game.assets, ...assets })) {
-      cleanupNewAssets(assets);
+      cleanupGameAssets(assets);
       return res.status(400).json({ message: "Upload a target image before publishing an image tracker game." });
     }
 
@@ -181,7 +175,7 @@ router.patch("/:id", gameUpload, async (req, res) => {
     res.locals.auditTarget = { id: game.id, name: game.title };
     return res.json({ game });
   } catch (error) {
-    cleanupNewAssets(assets);
+    cleanupGameAssets(assets);
     if (error.code === 11000) return res.status(409).json({ message: "That game URL is already in use. Please try again." });
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: "Check the game details and try again." });
@@ -196,16 +190,13 @@ router.delete("/:id", async (req, res) => {
     return res.status(404).json({ message: "Game not found." });
   }
   try {
-    const game = await Game.findById(req.params.id);
+    const game = await Game.findOneAndUpdate(
+      { _id: req.params.id, deletedAt: null },
+      { deletedAt: new Date(), status: "draft" },
+    );
     if (!game) return res.status(404).json({ message: "Game not found." });
-    const builds = await Build.find({ gameId: game._id });
-    for (const field of Object.values(assetFiles)) removeStoredFile(game.assets?.[field]);
-    for (const target of game.assets?.targetImages || []) removeStoredFile(target.url);
-    for (const build of builds) removeBuildFiles(build);
-    await Build.deleteMany({ gameId: game._id });
-    await game.deleteOne();
     res.locals.auditTarget = { id: game.id, name: game.title };
-    return res.json({ message: "Game and its builds deleted." });
+    return res.json({ message: "Game moved to the Recycle Bin." });
   } catch (error) {
     console.error("Game deletion failed:", error);
     return res.status(500).json({ message: "Unable to delete the game right now." });

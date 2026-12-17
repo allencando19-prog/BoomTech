@@ -8,10 +8,10 @@ const router = express.Router();
 
 router.get("/", async (_req, res) => {
   try {
-    const games = await Game.find({ status: "published", activeBuildId: { $ne: null } })
+    const games = await Game.find({ deletedAt: null, status: "published", activeBuildId: { $ne: null } })
       .sort({ createdAt: -1 })
       .select("-createdBy")
-      .populate({ path: "activeBuildId", match: { status: "ready" }, select: "_id gameId" });
+      .populate({ path: "activeBuildId", match: { deletedAt: null, status: "ready" }, select: "_id gameId" });
     return res.json({ games: games.filter((game) => game.activeBuildId) });
   } catch (error) {
     console.error("Game listing failed:", error);
@@ -26,7 +26,7 @@ router.get("/:id", async (req, res) => {
   try {
     const game = await Game.findOne({
       ...(mongoose.isValidObjectId(req.params.id) ? { _id: req.params.id } : { slug: req.params.id }),
-      status: "published",
+      deletedAt: null, status: "published",
       activeBuildId: { $ne: null },
     }).select("-createdBy").lean();
     if (!game) return res.status(404).json({ message: "Game not found." });
@@ -34,7 +34,7 @@ router.get("/:id", async (req, res) => {
     const activeBuild = await Build.findOne({
       _id: game.activeBuildId,
       gameId: game._id,
-      status: "ready",
+      deletedAt: null, status: "ready",
     }).select("-createdBy").lean();
     if (!activeBuild) return res.status(404).json({ message: "This game has no ready build." });
     return res.json({ game: { ...game, activeBuild } });
@@ -49,9 +49,9 @@ router.post("/:id/plays", async (req, res) => {
     return res.status(404).json({ message: "Game not found." });
   }
   try {
-    const game = await Game.findOne({ _id: req.params.id, status: "published", activeBuildId: { $ne: null } });
+    const game = await Game.findOne({ _id: req.params.id, deletedAt: null, status: "published", activeBuildId: { $ne: null } });
     if (!game) return res.status(404).json({ message: "Game not found." });
-    const build = await Build.findOne({ _id: game.activeBuildId, gameId: game._id, status: "ready" });
+    const build = await Build.findOne({ _id: game.activeBuildId, gameId: game._id, deletedAt: null, status: "ready" });
     if (!build) return res.status(404).json({ message: "This game has no ready build." });
     await Play.create({ gameId: game._id, buildId: build._id, gameTitle: game.title });
     return res.status(201).json({ message: "Play recorded." });

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Pagination from './Pagination.jsx'
+import usePagination from './usePagination.js'
 import { createBuild, deleteBuild, getAdminGames, getBuilds, resolveAssetUrl, updateBuild } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge, UploadedFileStatus } from './AdminUi.jsx'
 import EditorDialog from './EditorDialog.jsx'
@@ -84,6 +86,7 @@ function BuildManager() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [formKey, setFormKey] = useState(0)
+  const { visibleItems, pagination } = usePagination(builds)
   const [deleteTarget, setDeleteTarget] = useState(null)
 
   useEffect(() => {
@@ -141,7 +144,7 @@ function BuildManager() {
   }
 
   function editBuild(build) {
-    setForm({ gameId: build.gameId, version: build.version, description: build.description || '', status: build.status })
+    setForm({ gameId: games.some(game => game._id === build.gameId) ? build.gameId : '', version: build.version, description: build.description || '', status: build.status })
     setFiles({})
     setStreamingAssetFiles([])
     setEditingId(build._id)
@@ -173,6 +176,7 @@ function BuildManager() {
         setSuccess('Build uploaded successfully.')
       }
       resetForm()
+      pagination.setPage(1)
       await load()
       setEditorOpen(false)
     } catch (requestError) {
@@ -188,7 +192,7 @@ function BuildManager() {
     try {
       await deleteBuild(build._id)
       if (editingId === build._id) resetForm()
-      setSuccess('Build and uploaded files deleted.')
+      setSuccess('Build moved to the Recycle Bin.')
       await load()
     } catch (requestError) {
       setError(requestError.message)
@@ -199,7 +203,7 @@ function BuildManager() {
 
   return (
     <div>
-      {deleteTarget && <ConfirmDialog message={`Delete ${games.find((game) => game._id === deleteTarget.gameId)?.title || 'game'} build ${deleteTarget.version}? This cannot be undone.`} onClose={() => setDeleteTarget(null)} onConfirm={() => handleDelete(deleteTarget)} title="Delete build?" />}
+      {deleteTarget && <ConfirmDialog message={`Move ${games.find((game) => game._id === deleteTarget.gameId)?.title || 'unassigned'} build ${deleteTarget.version} to the Recycle Bin?`} onClose={() => setDeleteTarget(null)} onConfirm={() => handleDelete(deleteTarget)} title="Move to Recycle Bin?" />}
       {editorOpen && <EditorDialog onClose={closeEditor} saving={saving} title={editingId ? 'Edit build' : 'Upload a build'}>
       <form key={formKey} className="space-y-4 p-5 sm:p-7" onSubmit={handleSubmit}>
         <div>
@@ -243,13 +247,13 @@ function BuildManager() {
         <div><h2 className="text-xl font-semibold text-white">Build history</h2><p className="mt-1 text-sm text-slate-500">{builds.length} uploaded builds</p></div>
         {error && !editorOpen && <Notice>{error}</Notice>}
         {success && !editorOpen && <Notice type="success">{success}</Notice>}
-        {loading ? <EmptyState>Loading builds…</EmptyState> : builds.length === 0 ? <EmptyState>No builds uploaded yet.</EmptyState> : builds.map((build) => {
+        {loading ? <EmptyState>Loading builds…</EmptyState> : builds.length === 0 ? <EmptyState>No builds uploaded yet.</EmptyState> : visibleItems.map((build) => {
           const game = games.find((item) => item._id === build.gameId)
           return (
             <article key={build._id} className={`${panelClass} flex flex-col gap-4 sm:flex-row sm:items-center`}>
               <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#ffd447]/10 font-bold text-[#ffe58a]">{build.version}</div>
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game?.title || 'Deleted game'}</h3><StatusBadge value={build.status} /></div>
+                <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game?.title || 'Unassigned'}</h3><StatusBadge value={build.status} /></div>
                 <p className="mt-1 text-sm text-slate-400">Unity WebGL · 4 build files{[build.dataUrl, build.wasmUrl, build.frameworkUrl, build.loaderUrl].some((url) => url?.endsWith('.br')) ? ' · Brotli compressed' : ''}{build.brUrl ? ' · legacy .br attachment' : ''}{build.streamingAssets?.length ? ` · ${build.streamingAssets.length} Streaming Assets files` : ''}</p>
                 {build.description && <p className="mt-1 truncate text-xs text-slate-500">{build.description}</p>}
                 <p className="mt-2 text-xs text-slate-500">Created: {formatDateTime(build.createdAt)} · Last updated: {formatDateTime(build.updatedAt)}</p>
@@ -261,6 +265,7 @@ function BuildManager() {
             </article>
           )
         })}
+        {!loading && <Pagination label="Build management pages" {...pagination} />}
       </section>
     </div>
   )

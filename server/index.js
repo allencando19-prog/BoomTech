@@ -41,6 +41,7 @@ app.use("/api/admin/games", requireAdmin, auditAdminChanges("game"), adminGameRo
 app.use("/api/admin/builds", requireAdmin, auditAdminChanges("build"), adminBuildRoutes);
 app.use("/api/admin/users", requireAdmin, auditAdminChanges("user"), adminUserRoutes);
 app.use("/api/admin/plays", requireAdmin, auditAdminChanges("play"), adminPlayRoutes);
+app.use("/api/admin/recycle-bin", requireAdmin, require("./routes/recycleBin"));
 app.use("/api/admin/audit-logs", requireAdmin, adminAuditLogRoutes);
 
 if (!process.env.MONGODB_URI) {
@@ -54,6 +55,7 @@ mongoose
   .connect(process.env.MONGODB_URI)
   .then(() => {
     console.log("Connected to MongoDB");
+    require("./utils/recycleBin").startRecycleBinCleanup();
     app.listen(process.env.PORT || 5000, () =>
       console.log(`Server running on port ${process.env.PORT || 5000}`),
     );

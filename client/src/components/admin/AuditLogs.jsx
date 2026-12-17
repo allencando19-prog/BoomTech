@@ -9,6 +9,19 @@ const activity = {
   create: 'Created',
   update: 'Updated',
   delete: 'Deleted',
+  trash: 'Moved to Recycle Bin:',
+  restore: 'Restored',
+  purge: 'Permanently deleted',
+}
+
+function AuditColumns() {
+  return (
+    <tr>
+      {['Time', 'Administrator', 'Activity', 'Item'].map(label => (
+        <th key={label} scope="col">{label}</th>
+      ))}
+    </tr>
+  )
 }
 
 function AuditLogs() {
@@ -42,7 +55,7 @@ function AuditLogs() {
       {loading ? <EmptyState>Loading audit logs…</EmptyState> : data.logs.length === 0 ? <EmptyState>No admin activity has been recorded yet.</EmptyState> : (
         <div className="play-table overflow-x-auto rounded-2xl border border-white/10">
           <table className="w-max min-w-full border-collapse text-left text-sm">
-            <thead><tr><th scope="col">Time</th><th scope="col">Administrator</th><th scope="col">Activity</th><th scope="col">Item</th></tr></thead>
+            <thead><AuditColumns /></thead>
             <tbody>{data.logs.map((log) => (
               <tr key={log._id}>
                 <td className="whitespace-nowrap text-slate-400">{formatDateTime(log.createdAt)}</td>
@@ -51,6 +64,7 @@ function AuditLogs() {
                 <td className="min-w-36 max-w-72"><span className="block truncate text-slate-300" title={log.targetName}>{log.targetName || '—'}</span>{log.targetId && <span className="block break-all font-mono text-xs text-slate-500">{log.targetId}</span>}</td>
               </tr>
             ))}</tbody>
+            <tfoot aria-hidden="true"><AuditColumns /></tfoot>
           </table>
         </div>
       )}

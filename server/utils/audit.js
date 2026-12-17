@@ -18,7 +18,7 @@ async function recordAudit(actor, action, resource, target = {}) {
 
 function auditAdminChanges(resource) {
   return (req, res, next) => {
-    const action = { POST: "create", PATCH: "update", DELETE: "delete" }[req.method];
+    const action = { POST: "create", PATCH: "update", DELETE: ["game", "build"].includes(resource) ? "trash" : "delete" }[req.method];
     if (action) {
       res.on("finish", () => {
         if (res.statusCode >= 200 && res.statusCode < 300) {

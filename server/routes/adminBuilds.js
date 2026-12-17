@@ -4,7 +4,7 @@ const Build = require("../models/Build");
 const Game = require("../models/Game");
 const buildUpload = require("../middleware/buildUpload");
 const { removeStoredFile, uploadUrl } = require("../config/uploads");
-const { fileFields, removeBuildFiles } = require("../utils/buildFiles");
+const { fileFields } = require("../utils/buildFiles");
 
 const router = express.Router();
 const uploadFields = {
@@ -45,7 +45,9 @@ function buildData(body = {}) {
 
 router.get("/", async (_req, res) => {
   try {
-    const builds = await Build.find().sort({ updatedAt: -1 });
+    // Builds inherit their game's visibility without losing independent deletions.
+    const deletedGames = await Game.distinct("_id", { deletedAt: { $ne: null } });
+    const builds = await Build.find({ deletedAt: null, gameId: { $nin: deletedGames } }).sort({ updatedAt: -1 });
     return res.json({ builds });
   } catch (error) {
     console.error("Build listing failed:", error);
@@ -68,7 +70,7 @@ router.post("/", buildUpload, async (req, res) => {
   }
 
   try {
-    const game = await Game.findById(data.gameId);
+    const game = await Game.findOne({ _id: data.gameId, deletedAt: null });
     if (!game) {
       removeUploads(files, streamingAssets);
       return res.status(400).json({ message: "The selected game no longer exists." });
@@ -100,14 +102,14 @@ router.patch("/:id", buildUpload, async (req, res) => {
   }
 
   try {
-    const build = await Build.findById(req.params.id);
-    if (!build) {
+    const build = await Build.findOne({ _id: req.params.id, deletedAt: null });
+    if (!build || (build.gameId && await Game.exists({ _id: build.gameId, deletedAt: { $ne: null } }))) {
       removeUploads(files, streamingAssets);
       return res.status(404).json({ message: "Build not found." });
     }
     const data = buildData(req.body);
     const nextGameId = data.gameId || build.gameId;
-    if (!mongoose.isValidObjectId(nextGameId) || !(await Game.exists({ _id: nextGameId }))) {
+    if (!mongoose.isValidObjectId(nextGameId) || !(await Game.exists({ _id: nextGameId, deletedAt: null }))) {
       removeUploads(files, streamingAssets);
       return res.status(400).json({ message: "Select a valid game." });
     }
@@ -150,15 +152,15 @@ router.delete("/:id", async (req, res) => {
     return res.status(404).json({ message: "Build not found." });
   }
   try {
-    const build = await Build.findById(req.params.id);
-    if (!build) return res.status(404).json({ message: "Build not found." });
+    const build = await Build.findOne({ _id: req.params.id, deletedAt: null });
+    if (!build || (build.gameId && await Game.exists({ _id: build.gameId, deletedAt: { $ne: null } }))) return res.status(404).json({ message: "Build not found." });
     if (await Game.exists({ activeBuildId: build._id })) {
       return res.status(400).json({ message: "Choose another active build for this game before deleting this build." });
     }
-    await build.deleteOne();
-    removeBuildFiles(build);
+    build.deletedAt = new Date();
+    await build.save();
     res.locals.auditTarget = { id: build.id, name: `Build ${build.version}` };
-    return res.json({ message: "Build deleted." });
+    return res.json({ message: "Build moved to the Recycle Bin." });
   } catch (error) {
     console.error("Build deletion failed:", error);
     return res.status(500).json({ message: "Unable to delete the build right now." });

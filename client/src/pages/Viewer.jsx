@@ -51,7 +51,6 @@ function Viewer({ gameId, theme }) {
     <main data-theme={theme} className="dashboard-page min-h-screen bg-[#111216] px-5 py-5 text-slate-100 sm:px-8">
       <header className="mx-auto flex max-w-7xl items-center justify-between border-b border-white/10 pb-5">
         <a className="text-sm font-bold tracking-[0.14em]" href="/"><span className="text-[#ffd447]">BOOM</span><span className="text-white">TECH</span></a>
-        <a className="text-sm text-slate-400 hover:text-[#ffe58a]" href="/">Back to collections</a>
       </header>
       <section className="mx-auto max-w-7xl py-6">
         <div className="mb-5">
