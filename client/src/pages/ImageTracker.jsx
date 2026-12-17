@@ -61,9 +61,14 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image', rec
     setError('')
     setCameraDenied(false)
     try {
-      if (isWorld && !preview && typeof window.DeviceOrientationEvent?.requestPermission === 'function') {
-        const permission = await window.DeviceOrientationEvent.requestPermission()
-        if (permission !== 'granted') throw new Error('Motion access was blocked. Allow motion and orientation in your browser settings, then try again.')
+      if (isWorld && !preview) {
+        const sensorPermissions = await Promise.all([
+          window.DeviceOrientationEvent?.requestPermission?.(),
+          window.DeviceMotionEvent?.requestPermission?.(),
+        ])
+        if (sensorPermissions.some((permission) => permission && permission !== 'granted')) {
+          throw new Error('Motion access was blocked. Allow motion and orientation in your browser settings, then try again.')
+        }
       }
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access requires HTTPS or localhost.')
       const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } })
