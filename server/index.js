@@ -9,8 +9,10 @@ const adminGameRoutes = require("./routes/adminGames");
 const adminBuildRoutes = require("./routes/adminBuilds");
 const adminUserRoutes = require("./routes/adminUsers");
 const adminPlayRoutes = require("./routes/adminPlays");
+const adminAuditLogRoutes = require("./routes/adminAuditLogs");
 const { uploadDirectory } = require("./config/uploads");
 const requireAdmin = require("./middleware/requireAdmin");
+const { auditAdminChanges } = require("./utils/audit");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -35,10 +37,11 @@ app.use("/api/uploads", express.static(uploadDirectory, {
     else res.setHeader("Content-Type", "application/octet-stream");
   },
 }));
-app.use("/api/admin/games", requireAdmin, adminGameRoutes);
-app.use("/api/admin/builds", requireAdmin, adminBuildRoutes);
-app.use("/api/admin/users", requireAdmin, adminUserRoutes);
-app.use("/api/admin/plays", requireAdmin, adminPlayRoutes);
+app.use("/api/admin/games", requireAdmin, auditAdminChanges("game"), adminGameRoutes);
+app.use("/api/admin/builds", requireAdmin, auditAdminChanges("build"), adminBuildRoutes);
+app.use("/api/admin/users", requireAdmin, auditAdminChanges("user"), adminUserRoutes);
+app.use("/api/admin/plays", requireAdmin, auditAdminChanges("play"), adminPlayRoutes);
+app.use("/api/admin/audit-logs", requireAdmin, adminAuditLogRoutes);
 
 if (!process.env.MONGODB_URI) {
   throw new Error("MONGODB_URI must be set in the server environment.");

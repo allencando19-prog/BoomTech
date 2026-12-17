@@ -42,6 +42,10 @@ export async function getPlayStats() {
   return request('/api/admin/plays')
 }
 
+export function getAuditLogs(page = 1) {
+  return request(`/api/admin/audit-logs?page=${page}`)
+}
+
 export async function getAdminGames() {
   return (await request('/api/admin/games')).games
 }

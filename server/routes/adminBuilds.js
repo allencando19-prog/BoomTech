@@ -78,6 +78,7 @@ router.post("/", buildUpload, async (req, res) => {
       game.activeBuildId = createdBuild._id;
       await game.save();
     }
+    res.locals.auditTarget = { id: createdBuild.id, name: `${game.title} · ${createdBuild.version}` };
     return res.status(201).json({ build: createdBuild });
   } catch (error) {
     if (createdBuild) await createdBuild.deleteOne().catch(() => {});
@@ -132,6 +133,7 @@ router.patch("/:id", buildUpload, async (req, res) => {
     if (streamingAssets.length) {
       for (const asset of previousStreamingAssets) removeStoredFile(asset.url);
     }
+    res.locals.auditTarget = { id: build.id, name: `Build ${build.version}` };
     return res.json({ build });
   } catch (error) {
     removeUploads(files, streamingAssets);
@@ -155,6 +157,7 @@ router.delete("/:id", async (req, res) => {
     }
     await build.deleteOne();
     removeBuildFiles(build);
+    res.locals.auditTarget = { id: build.id, name: `Build ${build.version}` };
     return res.json({ message: "Build deleted." });
   } catch (error) {
     console.error("Build deletion failed:", error);
