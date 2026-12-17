@@ -5,7 +5,8 @@ const buildSchema = new mongoose.Schema(
     gameId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Game",
-      required: true,
+      // A recovered build can outlive its original game.
+      required() { return this.isNew; },
       index: true,
     },
     version: { type: String, required: true, trim: true, maxlength: 40 },
@@ -23,6 +24,8 @@ const buildSchema = new mongoose.Schema(
       default: "draft",
       required: true,
     },
+    deletedAt: { type: Date, default: null },
+    purging: { type: Boolean, default: false },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   },
   { timestamps: true },

@@ -26,7 +26,7 @@ function parsePlayedAt(value) {
 router.get("/", async (_req, res) => {
   try {
     const [games, counts] = await Promise.all([
-      Game.find().select("title viewerType status uuid createdAt updatedAt").lean(),
+      Game.find({ deletedAt: null }).select("title viewerType status uuid createdAt updatedAt").lean(),
       Play.aggregate([
         { $group: { _id: "$gameId", count: { $sum: 1 }, lastPlayed: { $max: "$createdAt" }, gameTitle: { $last: "$gameTitle" } } },
       ]),
@@ -86,7 +86,7 @@ router.post("/", async (req, res) => {
   const playedAt = parsePlayedAt(req.body.created_at);
   if (!playedAt) return res.status(400).json({ message: "Enter a valid play time." });
   try {
-    const game = await Game.findById(req.body.game_id);
+    const game = await Game.findOne({ _id: req.body.game_id, deletedAt: null });
     if (!game) return res.status(404).json({ message: "Game not found." });
     const play = await Play.create({ gameId: game._id, buildId: game.activeBuildId, gameTitle: game.title, createdAt: playedAt });
     res.locals.auditTarget = { id: play.uuid, name: game.title };

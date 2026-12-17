@@ -421,11 +421,13 @@ select {
 .dashboard-page .play-table th,
 .dashboard-page .play-table td { padding: 0.65rem 0.75rem; }
 .dashboard-page .play-table th { border-bottom: 1px solid rgb(255 255 255 / 10%); color: #94a3b8; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.dashboard-page .play-table tfoot th { border-top: 1px solid rgb(255 255 255 / 10%); border-bottom: 0; }
 .dashboard-page .play-table tbody tr + tr { border-top: 1px solid rgb(255 255 255 / 8%); }
 .dashboard-page .play-table tbody tr:hover { background: rgb(255 212 71 / 4%); }
 .dashboard-page[data-theme="light"] .play-table,
 .dashboard-page[data-theme="light"] .play-table table { background: #ffffff; }
 .dashboard-page[data-theme="light"] .play-table th { border-bottom-color: rgb(23 32 51 / 10%); color: #596579; }
+.dashboard-page[data-theme="light"] .play-table tfoot th,
 .dashboard-page[data-theme="light"] .play-table tbody tr + tr { border-top-color: rgb(23 32 51 / 10%); }
 .dashboard-page[data-theme="light"] .play-table tbody tr:hover { background: var(--light-amber-wash); }
 .dashboard-page[data-theme="light"] .play-table .play-count { color: var(--light-amber-hover); }

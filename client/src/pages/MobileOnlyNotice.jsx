@@ -9,7 +9,6 @@ function MobileOnlyNotice({ game }) {
     <main className="flex min-h-dvh flex-col bg-[#111216] px-5 py-6 text-white sm:px-8">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 border-b border-white/10 pb-5">
         <a className="text-sm font-bold tracking-[0.14em]" href="/"><span className="text-[#ffd447]">BOOM</span>TECH</a>
-        <a className="text-sm text-slate-300 hover:text-[#ffd447]" href="/">Back to collections</a>
       </header>
       <section className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center py-12 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#ffd447]">Mobile experience</p>

@@ -32,6 +32,7 @@ const adminNavItems = [
   { id: 'play-management', label: 'Play Management', href: '/admin/play-management' },
   { id: 'user-management', label: 'User Management', href: '/admin/user-management' },
   { id: 'audit-logs', label: 'Audit Logs', href: '/admin/audit-logs' },
+  { id: 'recycle-bin', label: 'Recycle Bin', href: '/admin/recycle-bin' },
 ]
 
 const adminSectionTitles = {
@@ -41,6 +42,7 @@ const adminSectionTitles = {
   'play-management': 'Play Management',
   'user-management': 'User Management',
   'audit-logs': 'Audit Logs',
+  'recycle-bin': 'Recycle Bin',
 }
 
 function AdminIcon({ section }) {
@@ -50,7 +52,8 @@ function AdminIcon({ section }) {
     'build-management': <><path d="m14.7 6.3 3 3M4 20l4.3-1 9.9-9.9a2.1 2.1 0 0 0-3-3L5.3 16 4 20Z" /><path d="M12 20h8" /></>,
     'play-management': <><circle cx="12" cy="12" r="9" /><path d="m10 8 6 4-6 4V8Z" /></>,
     'user-management': <><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0m2-12a3 3 0 0 1 0 6m1 1a5 5 0 0 1 3 5" /></>,
-    'audit-logs': <><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" /><path d="M9 8h6M9 12h6M9 16h4" /></>,
+    'audit-logs': <><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1 2-2V5a2 2 0 0 1 2-2Z" /><path d="M9 8h6M9 12h6M9 16h4" /></>,
+    'recycle-bin': <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />,
   }
 
   return <svg viewBox="0 0 24 24" fill="none" className="size-[18px]" aria-hidden="true" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{paths[section]}</svg>
@@ -96,7 +99,7 @@ function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onTh
                   key={item.id}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`admin-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${active ? 'is-active bg-[#ffd447]/10 text-[#ffe58a]' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'}`}
+                  className={`admin-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${item.id === 'recycle-bin' ? 'relative lg:mt-5 lg:before:absolute lg:before:inset-x-0 lg:before:-top-3 lg:before:h-px lg:before:bg-slate-400/25' : ''} ${active ? 'is-active bg-[#ffd447]/10 text-[#ffe58a]' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'}`}
                 >
                   <AdminIcon section={item.id} />
                   <span>{item.label}</span>
@@ -168,7 +171,6 @@ function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onTh
             <div className="mb-8">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ffd447]">Administration</p>
               <h1 className="mt-2 text-4xl font-semibold tracking-[-0.045em] text-white sm:text-5xl">{sectionTitle}</h1>
-              <p className="mt-3 text-slate-400">Manage BoomTech content, deployments, and user access.</p>
             </div>
             <AdminSection section={adminSection} user={user} />
           </section>

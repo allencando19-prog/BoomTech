@@ -46,6 +46,14 @@ export function getAuditLogs(page = 1) {
   return request(`/api/admin/audit-logs?page=${page}`)
 }
 
+export function getRecycleBin() {
+  return request('/api/admin/recycle-bin')
+}
+
+export function updateBinItem(kind, id, action) {
+  return request(`/api/admin/recycle-bin/${kind}/${id}`, { method: action === 'delete' ? 'DELETE' : 'PATCH' })
+}
+
 export async function getAdminGames() {
   return (await request('/api/admin/games')).games
 }

@@ -50,6 +50,8 @@ const gameSchema = new mongoose.Schema(
       default: "draft",
       required: true,
     },
+    deletedAt: { type: Date, default: null },
+    purging: { type: Boolean, default: false },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   },
   { timestamps: true },

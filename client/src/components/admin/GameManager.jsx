@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Pagination from './Pagination.jsx'
+import usePagination from './usePagination.js'
 import { createGame, deleteGame, getAdminGames, getBuilds, resolveAssetUrl, updateGame } from '../../services/content.js'
 import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge, UploadedFileStatus } from './AdminUi.jsx'
 import GameQRCode from './GameQRCode.jsx'
@@ -75,6 +77,7 @@ function GameManager() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const { visibleItems, pagination } = usePagination(games)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const activeGradientStopIndex = Math.min(selectedGradientStop, (Number(assets.fillColorStopCount) || 3) - 1)
   const [activeGradientColorField, activeGradientColorLabel] = gradientStops[activeGradientStopIndex]
@@ -255,6 +258,7 @@ function GameManager() {
       if (files.logo && (!savedGame.assets?.logoUrl || savedGame.assets.logoUrl === savedLogoUrl)) throw new Error('The logo was not saved. Please try uploading it again.')
       setSuccess(editingId ? 'Game updated successfully.' : 'Game created. Add its build files in Build Management next.')
       resetForm()
+      pagination.setPage(1)
       await load()
       setEditorOpen(false)
     } catch (requestError) {
@@ -270,7 +274,7 @@ function GameManager() {
     try {
       await deleteGame(game._id)
       if (editingId === game._id) resetForm()
-      setSuccess('Game and its builds deleted.')
+      setSuccess('Game moved to the Recycle Bin.')
       await load()
     } catch (requestError) {
       setError(requestError.message)
@@ -279,7 +283,7 @@ function GameManager() {
 
   return (
     <div>
-      {deleteTarget && <ConfirmDialog message={`Delete “${deleteTarget.title}” and all of its builds? This cannot be undone.`} onClose={() => setDeleteTarget(null)} onConfirm={() => handleDelete(deleteTarget)} title="Delete game?" />}
+      {deleteTarget && <ConfirmDialog message={`Move “${deleteTarget.title}” and all of its builds to the Recycle Bin?`} onClose={() => setDeleteTarget(null)} onConfirm={() => handleDelete(deleteTarget)} title="Move to Recycle Bin?" />}
       {qrGame && <GameQRCode game={qrGame} onClose={() => setQrGame(null)} />}
       {editorOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEditor() }}>
       <div aria-label={editingId ? 'Edit game' : 'Create game'} aria-modal="true" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#18191e] shadow-2xl" role="dialog">
@@ -399,7 +403,7 @@ function GameManager() {
         <div><h2 className="text-xl font-semibold text-white">Game library</h2><p className="mt-1 text-sm text-slate-500">{games.length} total games</p></div>
         {error && !editorOpen && <Notice>{error}</Notice>}
         {success && !editorOpen && <Notice type="success">{success}</Notice>}
-        {loading ? <EmptyState>Loading games…</EmptyState> : games.length === 0 ? <EmptyState>No games yet.</EmptyState> : <div className="space-y-4">{games.map((game) => {
+        {loading ? <EmptyState>Loading games…</EmptyState> : games.length === 0 ? <EmptyState>No games yet.</EmptyState> : <div className="space-y-4">{visibleItems.map((game) => {
           const activeBuild = builds.find((build) => build._id === game.activeBuildId)
           return (
             <article key={game._id} className={`${panelClass} flex w-full flex-col gap-4 sm:flex-row sm:items-center`}>
@@ -419,6 +423,7 @@ function GameManager() {
             </article>
           )
         })}</div>}
+        {!loading && <Pagination label="Game management pages" {...pagination} />}
       </section>
     </div>
   )
