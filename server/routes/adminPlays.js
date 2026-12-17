@@ -89,6 +89,7 @@ router.post("/", async (req, res) => {
     const game = await Game.findById(req.body.game_id);
     if (!game) return res.status(404).json({ message: "Game not found." });
     const play = await Play.create({ gameId: game._id, buildId: game.activeBuildId, gameTitle: game.title, createdAt: playedAt });
+    res.locals.auditTarget = { id: play.uuid, name: game.title };
     return res.status(201).json({ play: record(play) });
   } catch (error) {
     console.error("Play creation failed:", error);
@@ -105,6 +106,7 @@ router.patch("/:uuid", async (req, res) => {
     if (!play) return res.status(404).json({ message: "Play record not found." });
     play.createdAt = playedAt;
     await play.save();
+    res.locals.auditTarget = { id: play.uuid, name: play.gameTitle };
     return res.json({ play: record(play) });
   } catch (error) {
     console.error("Play update failed:", error);
@@ -116,6 +118,7 @@ router.delete("/:uuid", async (req, res) => {
   try {
     const play = await Play.findOneAndDelete({ uuid: req.params.uuid });
     if (!play) return res.status(404).json({ message: "Play record not found." });
+    res.locals.auditTarget = { id: play.uuid, name: play.gameTitle };
     return res.json({ message: "Play record deleted." });
   } catch (error) {
     console.error("Play deletion failed:", error);

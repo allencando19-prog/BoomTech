@@ -56,6 +56,7 @@ router.post("/", async (req, res) => {
       role,
       passwordHash: await bcrypt.hash(password, 12),
     });
+    res.locals.auditTarget = { id: user.id, name: user.name };
     return res.status(201).json({ user: publicUser(user) });
   } catch (error) {
     if (error.code === 11000) {
@@ -96,6 +97,7 @@ router.patch("/:id", async (req, res) => {
       runValidators: true,
     });
     if (!user) return res.status(404).json({ message: "User not found." });
+    res.locals.auditTarget = { id: user.id, name: user.name };
     return res.json({ user: publicUser(user) });
   } catch (error) {
     if (error.code === 11000) {
@@ -119,6 +121,7 @@ router.delete("/:id", async (req, res) => {
   try {
     const user = await User.findByIdAndDelete(req.params.id);
     if (!user) return res.status(404).json({ message: "User not found." });
+    res.locals.auditTarget = { id: user.id, name: user.name };
     return res.json({ message: "User deleted." });
   } catch (error) {
     console.error("User deletion failed:", error);

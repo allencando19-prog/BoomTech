@@ -24,6 +24,9 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image', rec
   const videoCanvasRef = useRef(null)
   const streamRef = useRef(null)
   const trackerRef = useRef(null)
+  const unityInstanceRef = useRef(null)
+  const pendingPermissionCallbacks = useRef([])
+  const permissionHandlerRef = useRef(null)
   const [cameraState, setCameraState] = useState('idle')
   const [scriptsReady, setScriptsReady] = useState(false)
   const [legacyTracker, setLegacyTracker] = useState(false)
@@ -45,11 +48,36 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image', rec
   const missingTarget = !isWorld && targetImages.length === 0
   const showCameraVideo = cameraState === 'ready' && (preview || (!legacyTracker && Boolean(unityInstance)))
   const showCameraCanvas = cameraState === 'ready' && Boolean(unityInstance)
-  const onUnityReady = useCallback((instance) => setUnityInstance(instance), [])
-  const prepareTracker = useCallback((canvas) => window[bridgeName]?.prepare?.({ canvas, videoCanvas: videoCanvasRef.current, cameraVideo: videoRef.current, opencvUrl: resolveAssetUrl(trackerScripts.opencvUrl) }), [trackerScripts.opencvUrl, bridgeName])
+  const onUnityReady = useCallback((instance) => {
+    unityInstanceRef.current = instance
+    setUnityInstance(instance)
+    if (instance) {
+      pendingPermissionCallbacks.current.forEach(([object, method, result]) => instance.SendMessage(object, method, result))
+      pendingPermissionCallbacks.current = []
+    }
+  }, [])
+  const prepareTracker = useCallback(async (canvas) => {
+    await window[bridgeName]?.prepare?.({ canvas, videoCanvas: videoCanvasRef.current, cameraVideo: videoRef.current, opencvUrl: resolveAssetUrl(trackerScripts.opencvUrl) })
+
+    // Some Unity world-tracker builds call this global from their WebGL plugin.
+    // The page has already requested camera access before the Unity build starts.
+    if (isWorld && typeof window.RequestARPermissions !== 'function') {
+      const handler = (object, method) => {
+        const allowed = Boolean(streamRef.current?.getVideoTracks().some((track) => track.readyState === 'live'))
+        const result = allowed ? 'true' : 'false'
+        if (unityInstanceRef.current) unityInstanceRef.current.SendMessage(object, method, result)
+        else pendingPermissionCallbacks.current.push([object, method, result])
+        return allowed
+      }
+      window.RequestARPermissions = handler
+      permissionHandlerRef.current = handler
+    }
+  }, [trackerScripts.opencvUrl, bridgeName, isWorld])
 
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach((track) => track.stop())
+    if (window.RequestARPermissions === permissionHandlerRef.current) delete window.RequestARPermissions
+    pendingPermissionCallbacks.current = []
   }, [])
 
   async function allowCamera() {

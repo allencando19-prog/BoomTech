@@ -31,6 +31,7 @@ const adminNavItems = [
   { id: 'build-management', label: 'Build Management', href: '/admin/build-management' },
   { id: 'play-management', label: 'Play Management', href: '/admin/play-management' },
   { id: 'user-management', label: 'User Management', href: '/admin/user-management' },
+  { id: 'audit-logs', label: 'Audit Logs', href: '/admin/audit-logs' },
 ]
 
 const adminSectionTitles = {
@@ -39,6 +40,7 @@ const adminSectionTitles = {
   'build-management': 'Build Management',
   'play-management': 'Play Management',
   'user-management': 'User Management',
+  'audit-logs': 'Audit Logs',
 }
 
 function AdminIcon({ section }) {
@@ -48,6 +50,7 @@ function AdminIcon({ section }) {
     'build-management': <><path d="m14.7 6.3 3 3M4 20l4.3-1 9.9-9.9a2.1 2.1 0 0 0-3-3L5.3 16 4 20Z" /><path d="M12 20h8" /></>,
     'play-management': <><circle cx="12" cy="12" r="9" /><path d="m10 8 6 4-6 4V8Z" /></>,
     'user-management': <><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0m2-12a3 3 0 0 1 0 6m1 1a5 5 0 0 1 3 5" /></>,
+    'audit-logs': <><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" /><path d="M9 8h6M9 12h6M9 16h4" /></>,
   }
 
   return <svg viewBox="0 0 24 24" fill="none" className="size-[18px]" aria-hidden="true" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{paths[section]}</svg>

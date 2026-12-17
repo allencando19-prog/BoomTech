@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { rateLimit } = require("express-rate-limit");
 const User = require("../models/User");
+const { recordAudit } = require("../utils/audit");
 
 const router = express.Router();
 const cookieName = "boomtech_session";
@@ -62,7 +63,9 @@ router.post("/login", authLimiter, async (req, res) => {
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
       return res.status(401).json({ message: "Email or password is incorrect." });
     }
-    return res.json({ user: createSession(res, user) });
+    const sessionUser = createSession(res, user);
+    await recordAudit(user, "login", "session");
+    return res.json({ user: sessionUser });
   } catch (error) {
     console.error("Login failed:", error);
     return res.status(500).json({ message: "Unable to sign in right now." });
@@ -96,7 +99,14 @@ router.get("/me", async (req, res) => {
   }
 });
 
-router.post("/logout", (_req, res) => {
+router.post("/logout", async (req, res) => {
+  try {
+    const payload = jwt.verify(req.cookies[cookieName], process.env.JWT_SECRET);
+    const user = await User.findOne({ _id: payload.sub, role: "admin" });
+    if (user) await recordAudit(user, "logout", "session");
+  } catch {
+    // Expired sessions still need their cookie cleared.
+  }
   clearSessionCookie(res);
   return res.json({ message: "Signed out." });
 });

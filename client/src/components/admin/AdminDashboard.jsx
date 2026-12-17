@@ -73,6 +73,7 @@ function AdminDashboard() {
             <a className="quick-action-link rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:text-[#ffe58a]" href="/admin/build-management">Upload a build</a>
             <a className="quick-action-link rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:text-[#ffe58a]" href="/admin/play-management">View play activity</a>
             <a className="quick-action-link rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:text-[#ffe58a]" href="/admin/user-management">Manage users</a>
+            <a className="quick-action-link rounded-xl border border-white/10 bg-white/[0.03] px-4 py-4 text-sm font-medium text-slate-200 transition hover:text-[#ffe58a]" href="/admin/audit-logs">View audit logs</a>
           </div>
         </section>
       </div>

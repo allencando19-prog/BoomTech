@@ -115,6 +115,7 @@ router.post("/", gameUpload, async (req, res) => {
   try {
     const slug = await uniqueSlug(data.title);
     const game = await Game.create({ ...data, slug, assets, activeBuildId: null, createdBy: req.admin.id });
+    res.locals.auditTarget = { id: game.id, name: game.title };
     return res.status(201).json({ game });
   } catch (error) {
     cleanupNewAssets(assets);
@@ -177,6 +178,7 @@ router.patch("/:id", gameUpload, async (req, res) => {
     Object.assign(game.assets, assets);
     await game.save();
     for (const url of replaced) removeStoredFile(url);
+    res.locals.auditTarget = { id: game.id, name: game.title };
     return res.json({ game });
   } catch (error) {
     cleanupNewAssets(assets);
@@ -202,6 +204,7 @@ router.delete("/:id", async (req, res) => {
     for (const build of builds) removeBuildFiles(build);
     await Build.deleteMany({ gameId: game._id });
     await game.deleteOne();
+    res.locals.auditTarget = { id: game.id, name: game.title };
     return res.json({ message: "Game and its builds deleted." });
   } catch (error) {
     console.error("Game deletion failed:", error);

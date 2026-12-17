@@ -9,7 +9,10 @@ The public dashboard at `/` lists published Unity WebGL games from MongoDB. Admi
 - create, edit, publish, and delete games;
 - upload a Unity `.data`, `.wasm`, `.framework.js`, and `.loader.js` file set for each build, choosing the standard or `.br` version of each file;
 - link multiple builds to a game and select one ready build for the public renderer; and
-- create, edit, and delete administrator or guest user records.
+- create, edit, and delete administrator or guest user records; and
+- review administrator sign-ins, sign-outs, and content changes under Audit Logs.
+
+Audit Logs records new activity after this feature is deployed; earlier actions are not backfilled.
 
 Create a draft game first, upload its build under Build Management, then edit the game to select a linked ready build and publish it. Build files are stored in `UPLOAD_DIR`; production should set this to `/var/www/scene/shared/uploads` so files survive PM2 release changes. `MAX_BUILD_FILE_MB` controls the per-file upload limit.
 
