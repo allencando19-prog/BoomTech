@@ -3,6 +3,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
+const { setUnityFileHeaders } = require("./utils/unityFiles");
 const authRoutes = require("./routes/auth");
 const gameRoutes = require("./routes/games");
 const adminGameRoutes = require("./routes/adminGames");
@@ -29,13 +30,7 @@ app.get("/", (req, res) => res.send("API running"));
 app.use("/api/auth", authRoutes);
 app.use("/api/games", gameRoutes);
 app.use("/api/uploads", express.static(uploadDirectory, {
-  setHeaders(res, filePath) {
-    if (!filePath.endsWith(".br")) return;
-    res.setHeader("Content-Encoding", "br");
-    if (filePath.endsWith(".wasm.br")) res.setHeader("Content-Type", "application/wasm");
-    else if (filePath.endsWith(".js.br")) res.setHeader("Content-Type", "application/javascript; charset=utf-8");
-    else res.setHeader("Content-Type", "application/octet-stream");
-  },
+  setHeaders: setUnityFileHeaders,
 }));
 app.use("/api/admin/games", requireAdmin, auditAdminChanges("game"), adminGameRoutes);
 app.use("/api/admin/builds", requireAdmin, auditAdminChanges("build"), adminBuildRoutes);

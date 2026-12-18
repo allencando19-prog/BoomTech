@@ -25,8 +25,8 @@ if (typeof ARCamera === 'function' && typeof ImageTracker === 'function') {
       window.iTracker.WEBCAM_NAME = video.srcObject?.getVideoTracks()[0]?.label || 'Camera'
 
       window.RequestWebcam = () => { window.webcamStream = video.srcObject }
-      window.StartWebcam = async () => {
-        if (started) return
+      window.StartWebcam = () => {
+        if (started) return Promise.resolve()
         if (starting) return starting
         starting = (async () => {
           while (!window.unityInstance) await new Promise((resolve) => setTimeout(resolve, 50))
@@ -35,12 +35,19 @@ if (typeof ARCamera === 'function' && typeof ImageTracker === 'function') {
             started = true
             window.unityInstance.SendMessage('ARCamera', 'OnStartWebcamSuccess')
           } catch (error) {
+            started = false
             window.unityInstance.SendMessage('ARCamera', 'OnStartWebcamFail')
+            if (error instanceof TypeError && error.message.includes('_malloc')) {
+              throw new Error('This game build could not connect to the camera. Please contact the site administrator.')
+            }
             throw error
           } finally {
             starting = null
           }
         })()
+        // Unity may call this before start() and ignore the returned promise.
+        // Keep the original rejection available to the viewer's startup handler.
+        starting.catch(() => {})
         return starting
       }
       window.getVideoCanvasFrame = () => {
@@ -48,6 +55,12 @@ if (typeof ARCamera === 'function' && typeof ImageTracker === 'function') {
       }
     },
     async start({ unityInstance }) {
+      // Older camera plugins call Module._malloc when reading video dimensions.
+      const module = unityInstance.Module
+      if (module && typeof module._malloc !== 'function') {
+        const malloc = [module.asm?.malloc, module.asm?._malloc, module.malloc].find(fn => typeof fn === 'function')
+        if (malloc) module._malloc = malloc
+      }
       const sendMessage = unityInstance.SendMessage
       if (sendMessage) {
         unityInstance.SendMessage = function (...args) {
@@ -60,6 +73,8 @@ if (typeof ARCamera === 'function' && typeof ImageTracker === 'function') {
         await window.StartWebcam()
       } catch (error) {
         if (sendMessage) unityInstance.SendMessage = sendMessage
+        camera?.stopWebcam()
+        window.unityInstance = null
         throw error
       }
       return () => {

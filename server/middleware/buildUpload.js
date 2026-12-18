@@ -44,7 +44,9 @@ const storage = multer.diskStorage({
       return callback(null, path.join("StreamingAssets", filename));
     }
     const name = fieldFiles[file.fieldname].storedName;
-    callback(null, file.fieldname !== "brFile" && file.originalname.toLowerCase().endsWith(".br") ? `${name}.br` : name);
+    const extension = file.originalname.toLowerCase().endsWith(".unityweb") ? ".unityweb"
+      : file.originalname.toLowerCase().endsWith(".br") ? ".br" : "";
+    callback(null, file.fieldname === "brFile" ? name : `${name}${extension}`);
   },
 });
 
@@ -62,8 +64,11 @@ const upload = multer({
     }
     const expected = fieldFiles[file.fieldname];
     const name = file.originalname.toLowerCase();
-    const valid = expected && (name.endsWith(expected.suffix) || (file.fieldname !== "brFile" && name.endsWith(`${expected.suffix}.br`)));
-    callback(valid ? null : new Error(`Select a valid ${expected?.suffix || "build"} or ${expected?.suffix || "build"}.br file.`), valid);
+    const compressed = file.fieldname !== "loaderFile" && file.fieldname !== "brFile";
+    const valid = expected && (name.endsWith(expected.suffix)
+      || (file.fieldname !== "brFile" && name.endsWith(`${expected.suffix}.br`))
+      || (compressed && name.endsWith(`${expected.suffix}.unityweb`)));
+    callback(valid ? null : new Error(`Select a valid ${expected?.suffix || "build"} file${compressed ? ", including .br or .unityweb" : file.fieldname === "loaderFile" ? " or .br" : ""}.`), valid);
   },
 }).fields([
   ...Object.keys(fieldFiles).map((name) => ({ name, maxCount: 1 })),

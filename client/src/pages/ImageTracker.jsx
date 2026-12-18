@@ -109,7 +109,7 @@ function ImageTracker({ game, preview = false, theme, trackerType = 'image', rec
           }
         }
         if (typeof window[bridgeName]?.start !== 'function') {
-          loaded.push(await loadScript(isWorld ? '/legacy-world-tracker-bridge.js' : '/legacy-image-tracker-bridge.js'))
+          loaded.push(await loadScript(isWorld ? '/legacy-world-tracker-bridge.js' : '/legacy-image-tracker-bridge.js?v=2'))
           usingLegacy = true
         }
         if (typeof window[bridgeName]?.start !== 'function') {
