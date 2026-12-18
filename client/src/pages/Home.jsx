@@ -99,7 +99,7 @@ function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onTh
                   key={item.id}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`admin-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${item.id === 'recycle-bin' ? 'relative lg:mt-5 lg:before:absolute lg:before:inset-x-0 lg:before:-top-3 lg:before:h-px lg:before:bg-slate-400/25' : ''} ${active ? 'is-active bg-[#ffd447]/10 text-[#ffe58a]' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'}`}
+                  className={`admin-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${item.id === 'recycle-bin' ? 'relative lg:mt-7 lg:before:absolute lg:before:inset-x-0 lg:before:-top-3 lg:before:h-px lg:before:bg-slate-400/25' : ''} ${active ? 'is-active bg-[#ffd447]/10 text-[#ffe58a]' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-100'}`}
                 >
                   <AdminIcon section={item.id} />
                   <span>{item.label}</span>
@@ -107,7 +107,7 @@ function Home({ adminReturn = false, adminSection = 'dashboard', onSignOut, onTh
               )
             })}
           </nav>
-          <a href="/" className="view-client-link ml-auto whitespace-nowrap rounded-xl px-3 py-2.5 text-xs text-slate-500 transition hover:text-[#ffe58a] lg:ml-0 lg:mt-auto">View client site</a>
+          <a href="/" className="view-client-link ml-auto whitespace-nowrap rounded-xl px-3 py-2.5 text-xs text-slate-500 transition hover:text-[#ffe58a] lg:mb-4 lg:ml-0 lg:mt-auto">View client site</a>
         </aside>
       )}
       <div className={`mx-auto w-full max-w-7xl px-5 pb-16 sm:px-8 lg:px-10 ${isAdmin ? 'min-w-0 flex-1' : ''}`}>

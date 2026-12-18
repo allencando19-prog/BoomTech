@@ -423,7 +423,7 @@ function GameManager() {
             </article>
           )
         })}</div>}
-        {!loading && <Pagination label="Game management pages" {...pagination} />}
+        {!loading && <Pagination label="Game management pages" itemLabel={games.length === 1 ? 'game' : 'games'} total={games.length} {...pagination} />}
       </section>
     </div>
   )

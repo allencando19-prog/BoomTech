@@ -66,7 +66,7 @@ function PlayManager() {
             </table>
           </div>
         )}
-        {!loading && <Pagination label="Play management pages" {...pagination} />}
+        {!loading && <Pagination label="Play management pages" total={stats.games.length} {...pagination} />}
       </section>
     </div>
   )

@@ -4,6 +4,8 @@ import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge } from '
 import EditorDialog from './EditorDialog.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
+import Pagination from './Pagination.jsx'
+import usePagination from './usePagination.js'
 import { formatDateTime } from '../../utils/dateTime.js'
 
 const emptyForm = { name: '', email: '', password: '', role: 'guest' }
@@ -18,6 +20,7 @@ function UserManager({ currentUser }) {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [deleteTarget, setDeleteTarget] = useState(null)
+  const { visibleItems, pagination } = usePagination(users)
 
   useEffect(() => {
     if (!success) return undefined
@@ -160,7 +163,7 @@ function UserManager({ currentUser }) {
           <EmptyState>Loading users…</EmptyState>
         ) : users.length === 0 ? (
           <EmptyState>No user records found.</EmptyState>
-        ) : users.map((user) => (
+        ) : visibleItems.map((user) => (
           <article key={user.id} className={`${panelClass} flex flex-col gap-4 sm:flex-row sm:items-center`}>
             <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#ffd447]/10 font-semibold text-[#ffe58a]">
               {user.name.slice(0, 1).toUpperCase()}
@@ -182,6 +185,7 @@ function UserManager({ currentUser }) {
             </div>
           </article>
         ))}
+        {!loading && <Pagination label="User management pages" itemLabel={users.length === 1 ? 'user' : 'users'} total={users.length} {...pagination} />}
       </section>
     </div>
   )

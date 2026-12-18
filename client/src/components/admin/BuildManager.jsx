@@ -268,7 +268,7 @@ function BuildManager() {
             </article>
           )
         })}
-        {!loading && <Pagination label="Build management pages" {...pagination} />}
+        {!loading && <Pagination label="Build management pages" itemLabel={builds.length === 1 ? 'build' : 'builds'} total={builds.length} {...pagination} />}
       </section>
     </div>
   )

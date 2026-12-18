@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-function ConfirmDialog({ message, onClose, onConfirm, title }) {
+function ConfirmDialog({ message, onClose, onConfirm, title, confirmLabel = 'Delete', busyLabel = 'Deleting…' }) {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -24,7 +24,7 @@ function ConfirmDialog({ message, onClose, onConfirm, title }) {
         <h2 className="text-lg font-semibold text-white" id="confirm-dialog-title">{title}</h2>
         <p className="mt-2 text-sm leading-6 text-slate-400">{message}</p>
         <div className="mt-6 flex justify-end gap-3">
-          <button className="confirm-delete-button rounded-xl border border-rose-400/30 px-4 py-2.5 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/15 disabled:cursor-wait disabled:opacity-60" disabled={busy} onClick={confirm} type="button">{busy ? 'Deleting…' : 'Delete'}</button>
+          <button className="confirm-delete-button rounded-xl border border-rose-400/30 px-4 py-2.5 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/15 disabled:cursor-wait disabled:opacity-60" disabled={busy} onClick={confirm} type="button">{busy ? busyLabel : confirmLabel}</button>
           <button className="dismiss-action-button rounded-xl px-4 py-2.5 text-sm text-slate-300 transition hover:bg-white/10 hover:text-white" disabled={busy} onClick={onClose} type="button">Cancel</button>
         </div>
       </section>

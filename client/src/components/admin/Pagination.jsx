@@ -1,4 +1,16 @@
-export default function Pagination({ label, page, pageCount, setPage }) {
+export default function Pagination({ label, page, pageCount, setPage, total, itemLabel }) {
+  if (itemLabel) {
+    if (total === 0) return null
+    return (
+      <nav aria-label={label} className="flex flex-wrap items-center justify-between gap-3 pt-2 text-sm text-slate-400">
+        <span>{total.toLocaleString()} {itemLabel} · Page {page} of {pageCount}</span>
+        <div className="play-pagination flex items-center gap-2">
+          <button className="play-page-button px-3" disabled={page === 1} onClick={() => setPage(page - 1)} type="button">Previous</button>
+          <button className="play-page-button px-3" disabled={page === pageCount} onClick={() => setPage(page + 1)} type="button">Next</button>
+        </div>
+      </nav>
+    )
+  }
   if (pageCount <= 1) return null
 
   const pageItems = pageCount <= 7

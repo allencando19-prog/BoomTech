@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getAuditLogs } from '../../services/content.js'
 import { formatDateTime } from '../../utils/dateTime.js'
 import { EmptyState, Notice } from './AdminUi.jsx'
+import Pagination from './Pagination.jsx'
 
 const activity = {
   login: 'Signed in',
@@ -68,13 +69,7 @@ function AuditLogs() {
           </table>
         </div>
       )}
-      {!loading && !error && data.total > 0 && <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
-        <span>{data.total.toLocaleString()} events · Page {data.page} of {data.pages}</span>
-        <div className="play-pagination flex gap-2">
-          <button className="play-page-button px-3" disabled={page === 1} onClick={() => changePage(page - 1)} type="button">Previous</button>
-          <button className="play-page-button px-3" disabled={page >= data.pages} onClick={() => changePage(page + 1)} type="button">Next</button>
-        </div>
-      </div>}
+      {!loading && !error && <Pagination label="Audit log pages" itemLabel="events" total={data.total} page={data.page} pageCount={data.pages} setPage={changePage} />}
     </section>
   )
 }

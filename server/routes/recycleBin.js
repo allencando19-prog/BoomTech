@@ -10,12 +10,18 @@ const deleted = { deletedAt: { $ne: null } };
 
 router.get("/", async (_req, res) => {
   const games = await Game.find(deleted).select("title deletedAt purging").sort({ deletedAt: -1 }).lean();
-  const counts = await Build.aggregate([
-    { $match: { gameId: { $in: games.map(game => game._id) } } },
-    { $group: { _id: "$gameId", total: { $sum: 1 } } },
-  ]);
-  const totals = new Map(counts.map(row => [String(row._id), row.total]));
-  for (const game of games) game.buildCount = totals.get(String(game._id)) || 0;
+  const linkedBuilds = await Build.find({ gameId: { $in: games.map(game => game._id) }, purging: { $ne: true } })
+    .select("gameId version").lean();
+  const versions = new Map();
+  for (const build of linkedBuilds) {
+    const id = String(build.gameId);
+    if (!versions.has(id)) versions.set(id, []);
+    versions.get(id).push(build.version);
+  }
+  for (const game of games) {
+    game.buildVersions = versions.get(String(game._id)) || [];
+    game.buildCount = game.buildVersions.length;
+  }
 
   const builds = await Build.find(deleted).select("version gameId deletedAt purging")
     .populate("gameId", "title deletedAt").sort({ deletedAt: -1 }).lean();
