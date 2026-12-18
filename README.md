@@ -7,7 +7,7 @@ See [deploy/README.md](deploy/README.md) for the PM2 and Nginx VPS deployment se
 The public dashboard at `/` lists published Unity WebGL games from MongoDB. Administrators sign in at `/admin` and can:
 
 - create, edit, publish, and delete games;
-- upload a Unity `.data`, `.wasm`, `.framework.js`, and `.loader.js` file set for each build, choosing the standard or `.br` version of each file;
+- upload a Unity `.data`, `.wasm`, `.framework.js`, and `.loader.js` file set for each build; the first three also accept `.br` or `.unityweb` compressed versions;
 - link multiple builds to a game and select one ready build for the public renderer; and
 - create, edit, and delete administrator or guest user records; and
 - review administrator sign-ins, sign-outs, and content changes under Audit Logs.
@@ -26,6 +26,6 @@ Published image tracker games open at `/image-tracker/<slug>` (the stable game I
 
 Admins can click **Preview** on any Image Viewer game in Game Management to inspect the page and camera before uploading files. This admin-only preview shows only the camera and does not load Unity or run tracker scripts; the public page still requires a published game with a ready build.
 
-Compressed build files are served with Brotli content encoding so the browser can load them. Existing standalone `.br` attachments remain stored with older builds.
+Compressed `.br` build files are served with Brotli content encoding. `.unityweb` build files use gzip or Brotli encoding according to their file content. Existing standalone `.br` attachments remain stored with older builds.
 
 Game Management generates a unique slug from the title and opens published games at `/viewer/<slug>`. Its Assets tab configures the loading screen and stores optional AR camera, tracker, and OpenCV JavaScript files for image and world tracker games. Those tracker files are stored with the game; running them inside the Unity build requires the game's own tracker integration.

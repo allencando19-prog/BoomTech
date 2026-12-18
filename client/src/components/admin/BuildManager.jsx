@@ -18,12 +18,14 @@ const fileInputs = [
 
 function BuildFilePicker({ extension, file, onChange, onError, optional, savedUrl }) {
   const inputRef = useRef(null)
+  const supportsUnityWeb = extension !== '.loader.js'
+  const allowedExtensions = [extension, `${extension}.br`, ...(supportsUnityWeb ? [`${extension}.unityweb`] : [])]
 
   function selectFile(selected) {
     if (!selected) return
     const name = selected.name.toLowerCase()
-    if (!name.endsWith(extension) && !name.endsWith(`${extension}.br`)) {
-      onError(`Select a ${extension} or ${extension}.br file.`)
+    if (!allowedExtensions.some((suffix) => name.endsWith(suffix))) {
+      onError(`Select a ${allowedExtensions.join(', ')} file.`)
       return
     }
     onError('')
@@ -40,6 +42,7 @@ function BuildFilePicker({ extension, file, onChange, onError, optional, savedUr
         types: [
           { description: `${extension.slice(1).toUpperCase()} File`, accept: { 'application/octet-stream': [extension] } },
           { description: 'BR File', accept: { 'application/octet-stream': ['.br'] } },
+          ...(supportsUnityWeb ? [{ description: 'UNITYWEB File', accept: { 'application/octet-stream': ['.unityweb'] } }] : []),
         ],
       })
       selectFile(await handle.getFile())
@@ -54,7 +57,7 @@ function BuildFilePicker({ extension, file, onChange, onError, optional, savedUr
       <button className="build-file-button shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-sm font-semibold hover:border-[#ffd447]/40 hover:text-[#ffe58a]" onClick={openPicker} type="button">Choose file</button>
       <UploadedFileStatus file={file} savedUrl={savedUrl} />
     </div>
-    <input accept={`${extension},.br`} hidden onChange={(event) => selectFile(event.target.files[0])} ref={inputRef} tabIndex={-1} type="file" />
+    <input accept={`${extension},.br${supportsUnityWeb ? ',.unityweb' : ''}`} hidden onChange={(event) => selectFile(event.target.files[0])} ref={inputRef} tabIndex={-1} type="file" />
   </div>
 }
 
@@ -254,7 +257,7 @@ function BuildManager() {
               <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#ffd447]/10 font-bold text-[#ffe58a]">{build.version}</div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game?.title || 'Unassigned'}</h3><StatusBadge value={build.status} /></div>
-                <p className="mt-1 text-sm text-slate-400">Unity WebGL · 4 build files{[build.dataUrl, build.wasmUrl, build.frameworkUrl, build.loaderUrl].some((url) => url?.endsWith('.br')) ? ' · Brotli compressed' : ''}{build.brUrl ? ' · legacy .br attachment' : ''}{build.streamingAssets?.length ? ` · ${build.streamingAssets.length} Streaming Assets files` : ''}</p>
+                <p className="mt-1 text-sm text-slate-400">Unity WebGL · 4 build files{[build.dataUrl, build.wasmUrl, build.frameworkUrl, build.loaderUrl].some((url) => url?.endsWith('.br')) ? ' · Brotli compressed' : ''}{[build.dataUrl, build.wasmUrl, build.frameworkUrl].some((url) => url?.endsWith('.unityweb')) ? ' · UnityWeb compressed' : ''}{build.brUrl ? ' · legacy .br attachment' : ''}{build.streamingAssets?.length ? ` · ${build.streamingAssets.length} Streaming Assets files` : ''}</p>
                 {build.description && <p className="mt-1 truncate text-xs text-slate-500">{build.description}</p>}
                 <p className="mt-2 text-xs text-slate-500">Created: {formatDateTime(build.createdAt)} · Last updated: {formatDateTime(build.updatedAt)}</p>
               </div>
