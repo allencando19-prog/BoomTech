@@ -9,6 +9,7 @@ const gameSchema = new mongoose.Schema(
     description: { type: String, trim: true, maxlength: 500, default: "" },
     mobileOnly: { type: Boolean, default: true },
     assets: {
+      thumbnailUrl: { type: String, default: "" },
       logoUrl: { type: String, default: "" },
       backgroundColor: { type: String, default: "#111216" },
       alignment: { type: String, enum: ["top", "center", "bottom"], default: "center" },

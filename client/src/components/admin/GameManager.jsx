@@ -6,6 +6,8 @@ import { EmptyState, Field, inputClass, Notice, panelClass, StatusBadge, Uploade
 import GameQRCode from './GameQRCode.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
 import ManagementSelect from './ManagementSelect.jsx'
+import GameThumbnail from '../GameThumbnail.jsx'
+import GameTypeIcon from './GameTypeIcon.jsx'
 import { formatDateTime } from '../../utils/dateTime.js'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', mobileOnly: true, activeBuildId: '', status: 'draft' }
@@ -307,6 +309,17 @@ function GameManager() {
         <Field label="Description">
           <textarea className={`${inputClass} min-h-24 resize-y`} maxLength={500} onChange={(event) => setForm({ ...form, description: event.target.value })} value={form.description} />
         </Field>
+        <GameFilePicker accept=".png,.jpg,.jpeg,.webp,.gif,.mp4,.webm" file={files.thumbnail} key={`${fileKey}-thumbnail`} label="Thumbnail (image or short video)" onChange={(file) => {
+          if (!file) return
+          if (!/\.(png|jpe?g|webp|gif|mp4|webm)$/i.test(file.name) || file.size > 20 * 1024 * 1024) {
+            setError('Choose a PNG, JPG, WebP, GIF, MP4, or WebM file up to 20 MB.')
+            return
+          }
+          setError('')
+          setFiles((current) => ({ ...current, thumbnail: file }))
+        }} savedUrl={savedAssets.thumbnailUrl} />
+        <p className="text-xs text-slate-500">Shown on the collection cards. Images or MP4/WebM clips up to 20 MB. Video thumbnails play muted.</p>
+        {(files.thumbnail || savedAssets.thumbnailUrl) && <GameThumbnail className="max-h-48 w-full rounded-xl border border-white/10 object-contain" file={files.thumbnail} preview title="Game thumbnail preview" url={savedAssets.thumbnailUrl} />}
         <Field label="Viewer category">
           <ManagementSelect onChange={(viewerType) => setForm({ ...form, viewerType })} options={[{ value: 'basic', label: 'Basic viewer' }, { value: 'image', label: 'Image tracker' }, { value: 'world', label: 'World tracker' }]} value={form.viewerType} />
         </Field>
@@ -407,7 +420,7 @@ function GameManager() {
           const activeBuild = builds.find((build) => build._id === game.activeBuildId)
           return (
             <article key={game._id} className={`${panelClass} flex w-full flex-col gap-4 sm:flex-row sm:items-center`}>
-              <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-[#ffd447]/10 text-lg font-bold text-[#ffe58a]">G</div>
+              {game.assets?.thumbnailUrl ? <div className="size-14 shrink-0 overflow-hidden rounded-xl"><GameThumbnail className="h-full w-full object-cover" title={game.title} url={game.assets.thumbnailUrl} /></div> : <GameTypeIcon type={game.viewerType} />}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game.title}</h3><StatusBadge value={game.status} /></div>
                 <p className="mt-1 text-sm capitalize text-slate-400">{game.viewerType === 'image' ? 'Image tracker' : `${game.viewerType} viewer`}</p>
