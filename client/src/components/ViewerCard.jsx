@@ -1,3 +1,5 @@
+import GameThumbnail from './GameThumbnail.jsx'
+
 const cardStyles = {
   basic: {
     background: 'from-sky-400/25 via-indigo-400/15 to-violet-500/30',
@@ -66,6 +68,7 @@ function ViewerCard({ viewer, index }) {
           <ViewerIllustration type={type} />
         </div>
       </div>
+      {viewer.assets?.thumbnailUrl && <GameThumbnail className="absolute inset-0 h-full w-full object-cover" title={viewer.title} url={viewer.assets.thumbnailUrl} />}
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-slate-950/15" />
       <h3 className="absolute bottom-4 left-4 right-14 text-lg font-semibold tracking-tight text-white sm:bottom-5 sm:left-5 sm:text-xl">
         {viewer.title}

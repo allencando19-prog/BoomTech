@@ -38,19 +38,13 @@ router.get("/", async (_req, res) => {
         game.uuid = result.modifiedCount ? uuid : (await Game.findById(game._id).select("uuid").lean()).uuid;
       }
     }
-    const gameById = new Map(games.map((game) => [String(game._id), game]));
     const countById = new Map(counts.map((item) => [String(item._id), item]));
     const items = games.map((game) => {
       const count = countById.get(String(game._id));
       return { gameId: game._id, uuid: game.uuid, createdAt: game.createdAt, updatedAt: game.updatedAt, title: game.title, viewerType: game.viewerType, status: game.status, count: count?.count || 0, lastPlayed: count?.lastPlayed || null };
     });
-    for (const count of counts) {
-      if (!gameById.has(String(count._id))) {
-        items.push({ gameId: count._id, uuid: null, createdAt: null, updatedAt: null, title: count.gameTitle, viewerType: null, status: "deleted", count: count.count, lastPlayed: count.lastPlayed });
-      }
-    }
     items.sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
-    return res.json({ totalPlays: counts.reduce((sum, item) => sum + item.count, 0), games: items });
+    return res.json({ totalPlays: items.reduce((sum, item) => sum + item.count, 0), games: items });
   } catch (error) {
     console.error("Play report failed:", error);
     return res.status(500).json({ message: "Unable to load play activity right now." });

@@ -1,6 +1,6 @@
 const { removeStoredFile } = require("../config/uploads");
 
-const assetFiles = { logo: "logoUrl", targetImage: "targetImageUrl", arCamera: "arCameraUrl", tracker: "trackerUrl", opencv: "opencvUrl" };
+const assetFiles = { thumbnail: "thumbnailUrl", logo: "logoUrl", targetImage: "targetImageUrl", arCamera: "arCameraUrl", tracker: "trackerUrl", opencv: "opencvUrl" };
 
 function cleanupGameAssets(assets) {
   for (const field of Object.values(assetFiles)) removeStoredFile(assets[field]);
