@@ -12,6 +12,8 @@ function streamingAssetFilename(originalname = "") {
 }
 
 const fieldFiles = {
+  modelFile: { suffix: ".glb", storedName: "model.glb" },
+  oggFile: { suffix: ".ogg", storedName: "sound.ogg" },
   dataFile: { suffix: ".data", storedName: "build.data" },
   wasmFile: { suffix: ".wasm", storedName: "build.wasm" },
   frameworkFile: { suffix: ".framework.js", storedName: "build.framework.js" },
@@ -64,9 +66,10 @@ const upload = multer({
     }
     const expected = fieldFiles[file.fieldname];
     const name = file.originalname.toLowerCase();
-    const compressed = file.fieldname !== "loaderFile" && file.fieldname !== "brFile";
+    const modelAsset = ["modelFile", "oggFile"].includes(file.fieldname);
+    const compressed = file.fieldname !== "loaderFile" && file.fieldname !== "brFile" && !modelAsset;
     const valid = expected && (name.endsWith(expected.suffix)
-      || (file.fieldname !== "brFile" && name.endsWith(`${expected.suffix}.br`))
+      || (file.fieldname !== "brFile" && !modelAsset && name.endsWith(`${expected.suffix}.br`))
       || (compressed && name.endsWith(`${expected.suffix}.unityweb`)));
     callback(valid ? null : new Error(`Select a valid ${expected?.suffix || "build"} file${compressed ? ", including .br or .unityweb" : file.fieldname === "loaderFile" ? " or .br" : ""}.`), valid);
   },
@@ -77,6 +80,13 @@ const upload = multer({
 
 function buildUpload(req, res, next) {
   upload(req, res, (error) => {
+    const model = req.files?.modelFile?.[0];
+    if (!error && model) {
+      const header = Buffer.alloc(12);
+      const handle = fs.openSync(model.path, "r");
+      try { fs.readSync(handle, header, 0, 12, 0); } finally { fs.closeSync(handle); }
+      if (model.size < 12 || header.toString("ascii", 0, 4) !== "glTF" || header.readUInt32LE(4) !== 2 || header.readUInt32LE(8) !== model.size) error = new Error("Choose a valid GLB 2.0 model.");
+    }
     if (!error) return next();
     for (const files of Object.values(req.files || {})) {
       for (const file of files) fs.rmSync(file.path, { force: true });

@@ -95,7 +95,7 @@ select {
   background-color: #ffffff;
 }
 
-.dashboard-page[data-theme="light"] [class~="border-white/10"]:not(button):not(input):not(textarea):not(select):not(.recent-game-container):not(.empty-state):not(.home-stat-chip):not(.editor-tab-list):not(.build-file-field):not(header):not(footer):not(.admin-sidebar),
+.dashboard-page[data-theme="light"] [class~="border-white/10"]:not(button):not(input):not(textarea):not(select):not(.recent-game-container):not(.empty-state):not(.home-stat-chip):not(.viewer-count-badge):not(.editor-tab-list):not(.build-file-field):not(header):not(footer):not(.admin-sidebar),
 .dashboard-page[data-theme="light"] [class~="border-white/15"]:not(button):not(input):not(textarea):not(select):not(.recent-game-container):not(.empty-state),
 .dashboard-page[data-theme="light"] [class~="border-white/[0.06]"]:not(button):not(input):not(textarea):not(select):not(.recent-game-container):not(.empty-state),
 .dashboard-page[data-theme="light"] [class~="bg-white/[0.03]"],
@@ -125,6 +125,13 @@ select {
   background-color: #e4e7ed;
   border-color: rgb(23 32 51 / 14%);
   box-shadow: none;
+}
+
+.dashboard-page[data-theme="light"] .viewer-count-badge {
+  background-color: rgb(23 32 51 / 3%);
+  border-color: rgb(23 32 51 / 18%);
+  box-shadow: none;
+  color: #475569;
 }
 
 .asset-file-input {

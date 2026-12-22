@@ -1,6 +1,14 @@
 const fs = require("node:fs");
 
 function setUnityFileHeaders(res, filePath) {
+  if (filePath.endsWith(".glb")) {
+    res.setHeader("Content-Type", "model/gltf-binary");
+    return;
+  }
+  if (filePath.endsWith(".ogg")) {
+    res.setHeader("Content-Type", "audio/ogg");
+    return;
+  }
   if (!filePath.endsWith(".br") && !filePath.endsWith(".unityweb")) return;
 
   let encoding = "br";

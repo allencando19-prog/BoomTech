@@ -6,6 +6,12 @@ import { getGames } from '../services/content.js'
 
 const viewerSectionConfig = [
   {
+    id: '3d-assets',
+    type: 'assets3d',
+    title: '3D Assets',
+    description: 'Explore 3D assets on desktop or mobile.',
+  },
+  {
     id: 'basic-viewers',
     type: 'basic',
     title: 'Basic Viewer',

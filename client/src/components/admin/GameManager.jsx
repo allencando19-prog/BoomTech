@@ -11,7 +11,7 @@ import GameTypeIcon from './GameTypeIcon.jsx'
 import { formatDateTime } from '../../utils/dateTime.js'
 
 const emptyForm = { title: '', description: '', viewerType: 'basic', mobileOnly: true, activeBuildId: '', status: 'draft' }
-const emptyAssets = { backgroundColor: '#111216', alignment: 'center', fillColor: '#60a5fa', fillColorSolid: '#ffd447', fillStyle: 'gradient', fillColorMid1: '#ed5b9c', fillColorMid2: '#ffd447', fillColorEnd: '#ffd05a', fillColorStopCount: 3, fillColorStopPositions: [0, 50, 100], emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '', targetImageName: '', trackerPackage: 'custom' }
+const emptyAssets = { backgroundColor: '#111216', modelBackgroundColor: '#111216', alignment: 'center', fillColor: '#60a5fa', fillColorSolid: '#ffd447', fillStyle: 'gradient', fillColorMid1: '#ed5b9c', fillColorMid2: '#ffd447', fillColorEnd: '#ffd05a', fillColorStopCount: 3, fillColorStopPositions: [0, 50, 100], emptyColor: '#333333', barWidth: 256, barHeight: 8, barRadius: 4, loadingText: '', targetImageName: '', trackerPackage: 'custom' }
 const gradientStops = [
   ['fillColor', 'Gradient color 1'],
   ['fillColorMid1', 'Gradient color 2'],
@@ -58,6 +58,7 @@ function GameManager() {
   const [gradientHexDraft, setGradientHexDraft] = useState(emptyAssets.fillColor)
   const [solidHexDraft, setSolidHexDraft] = useState(emptyAssets.fillColorSolid)
   const [backgroundHexDraft, setBackgroundHexDraft] = useState(emptyAssets.backgroundColor)
+  const [modelBackgroundHexDraft, setModelBackgroundHexDraft] = useState(emptyAssets.modelBackgroundColor)
   const [emptyBarHexDraft, setEmptyBarHexDraft] = useState(emptyAssets.emptyColor)
   const [hoveredGradientControl, setHoveredGradientControl] = useState(null)
   const gradientPreviewRef = useRef(null)
@@ -86,6 +87,7 @@ function GameManager() {
   const activeGradientColor = assets[activeGradientColorField] || emptyAssets[activeGradientColorField]
   const solidColor = assets.fillColorSolid || emptyAssets.fillColorSolid
   const backgroundColor = assets.backgroundColor || emptyAssets.backgroundColor
+  const modelBackgroundColor = assets.modelBackgroundColor || emptyAssets.modelBackgroundColor
   const emptyBarColor = assets.emptyColor || emptyAssets.emptyColor
 
   useEffect(() => {
@@ -97,6 +99,7 @@ function GameManager() {
   }, [solidColor])
 
   useEffect(() => setBackgroundHexDraft(backgroundColor), [backgroundColor])
+  useEffect(() => setModelBackgroundHexDraft(modelBackgroundColor), [modelBackgroundColor])
   useEffect(() => setEmptyBarHexDraft(emptyBarColor), [emptyBarColor])
 
   function moveGradientMarker(index, pointerX, previewElement) {
@@ -247,7 +250,7 @@ function GameManager() {
     try {
       const payload = new FormData()
       Object.entries({ ...form, ...assets }).forEach(([field, value]) => payload.append(field, Array.isArray(value) ? JSON.stringify(value) : value ?? ''))
-      Object.entries(files).forEach(([field, file]) => { if (file) payload.append(field, file) })
+      Object.entries(files).forEach(([field, file]) => { if (file && !(form.viewerType === 'assets3d' && field === 'thumbnail')) payload.append(field, file) })
       targetFiles.forEach((file) => payload.append('targetImages', file))
       let savedGame
       if (editingId) {
@@ -258,7 +261,7 @@ function GameManager() {
         savedGame = await createGame(payload)
       }
       if (files.logo && (!savedGame.assets?.logoUrl || savedGame.assets.logoUrl === savedLogoUrl)) throw new Error('The logo was not saved. Please try uploading it again.')
-      setSuccess(editingId ? 'Game updated successfully.' : 'Game created. Add its build files in Build Management next.')
+      setSuccess(editingId ? 'Game updated successfully.' : form.viewerType === 'assets3d' ? '3D asset created. Upload its GLB in Build Management next.' : 'Game created. Add its build files in Build Management next.')
       resetForm()
       pagination.setPage(1)
       await load()
@@ -309,7 +312,7 @@ function GameManager() {
         <Field label="Description">
           <textarea className={`${inputClass} min-h-24 resize-y`} maxLength={500} onChange={(event) => setForm({ ...form, description: event.target.value })} value={form.description} />
         </Field>
-        <GameFilePicker accept=".png,.jpg,.jpeg,.webp,.gif,.mp4,.webm" file={files.thumbnail} key={`${fileKey}-thumbnail`} label="Thumbnail (image or short video)" onChange={(file) => {
+        {form.viewerType !== 'assets3d' && <><GameFilePicker accept=".png,.jpg,.jpeg,.webp,.gif,.mp4,.webm" file={files.thumbnail} key={`${fileKey}-thumbnail`} label="Thumbnail (image or short video)" onChange={(file) => {
           if (!file) return
           if (!/\.(png|jpe?g|webp|gif|mp4|webm)$/i.test(file.name) || file.size > 20 * 1024 * 1024) {
             setError('Choose a PNG, JPG, WebP, GIF, MP4, or WebM file up to 20 MB.')
@@ -319,9 +322,9 @@ function GameManager() {
           setFiles((current) => ({ ...current, thumbnail: file }))
         }} savedUrl={savedAssets.thumbnailUrl} />
         <p className="text-xs text-slate-500">Shown on the collection cards. Images or MP4/WebM clips up to 20 MB. Video thumbnails play muted.</p>
-        {(files.thumbnail || savedAssets.thumbnailUrl) && <GameThumbnail className="max-h-48 w-full rounded-xl border border-white/10 object-contain" file={files.thumbnail} preview title="Game thumbnail preview" url={savedAssets.thumbnailUrl} />}
+        {(files.thumbnail || savedAssets.thumbnailUrl) && <GameThumbnail className="max-h-48 w-full rounded-xl border border-white/10 object-contain" file={files.thumbnail} preview title="Game thumbnail preview" url={savedAssets.thumbnailUrl} />}</>}
         <Field label="Viewer category">
-          <ManagementSelect onChange={(viewerType) => setForm({ ...form, viewerType })} options={[{ value: 'basic', label: 'Basic viewer' }, { value: 'image', label: 'Image tracker' }, { value: 'world', label: 'World tracker' }]} value={form.viewerType} />
+          <ManagementSelect onChange={(viewerType) => setForm({ ...form, viewerType, mobileOnly: viewerType === 'assets3d' ? false : form.mobileOnly })} options={[{ value: 'basic', label: 'Basic viewer' }, { value: 'image', label: 'Image tracker' }, { value: 'world', label: 'World tracker' }, { value: 'assets3d', label: '3D assets' }]} value={form.viewerType} />
         </Field>
         <Field label="Device access">
           <ManagementSelect onChange={(value) => setForm({ ...form, mobileOnly: value === 'true' })} options={[{ value: 'true', label: 'Mobile only' }, { value: 'false', label: 'Desktop and mobile' }]} value={String(form.mobileOnly)} />
@@ -339,11 +342,15 @@ function GameManager() {
         )}
         </div>
         <div className={tab === 'assets' ? 'space-y-4' : 'hidden'}>
+          {form.viewerType === 'assets3d' && <Field label="3D viewer background color"><div className="solid-color-control">
+            <input aria-label="3D viewer background color" onChange={(event) => setAssets((current) => ({ ...current, modelBackgroundColor: event.target.value }))} type="color" value={modelBackgroundColor} />
+            <input aria-label="3D viewer background hex color" className="gradient-hex-input" maxLength={7} onBlur={() => { const normalized = modelBackgroundHexDraft.startsWith('#') ? modelBackgroundHexDraft : `#${modelBackgroundHexDraft}`; if (/^#[0-9a-fA-F]{6}$/.test(normalized)) { setAssets((current) => ({ ...current, modelBackgroundColor: normalized })); setModelBackgroundHexDraft(normalized) } else setModelBackgroundHexDraft(modelBackgroundColor) }} onChange={(event) => { const value = event.target.value; setModelBackgroundHexDraft(value); const normalized = value.startsWith('#') ? value : `#${value}`; if (/^#[0-9a-fA-F]{6}$/.test(normalized)) setAssets((current) => ({ ...current, modelBackgroundColor: normalized })) }} spellCheck="false" type="text" value={modelBackgroundHexDraft} />
+          </div></Field>}
           <div className="editor-tab-list flex gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="Asset categories">
             <button aria-selected={assetTab === 'loading'} className={`rounded-lg px-4 py-2 text-sm ${assetTab === 'loading' ? 'bg-[#ffd447]/15 text-[#ffd447]' : 'text-slate-400'}`} onClick={() => setAssetTab('loading')} role="tab" type="button">Loading screen</button>
-            {form.viewerType !== 'basic' && <button aria-selected={assetTab === 'scripts'} className={`rounded-lg px-4 py-2 text-sm ${assetTab === 'scripts' ? 'bg-[#ffd447]/15 text-[#ffd447]' : 'text-slate-400'}`} onClick={() => setAssetTab('scripts')} role="tab" type="button">Scripts</button>}
+            {!['basic', 'assets3d'].includes(form.viewerType) && <button aria-selected={assetTab === 'scripts'} className={`rounded-lg px-4 py-2 text-sm ${assetTab === 'scripts' ? 'bg-[#ffd447]/15 text-[#ffd447]' : 'text-slate-400'}`} onClick={() => setAssetTab('scripts')} role="tab" type="button">Scripts</button>}
           </div>
-          <div className={assetTab === 'loading' || form.viewerType === 'basic' ? 'space-y-4' : 'hidden'}>
+          <div className={assetTab === 'loading' || ['basic', 'assets3d'].includes(form.viewerType) ? 'space-y-4' : 'hidden'}>
           <div>
             <GameFilePicker accept=".png,.jpg,.jpeg,.webp" file={files.logo} key={`${fileKey}-logo`} label="Logo (loading screen)" onChange={(file) => setFiles((current) => ({ ...current, logo: file }))} savedUrl={savedLogoUrl} />
             {savedLogoUrl && <span className="mt-3 block text-xs text-slate-400">Saved logo<img alt="Saved loading screen logo" className="mt-2 max-h-28 max-w-56 rounded-lg border border-white/10 bg-[#111216] p-2 object-contain" src={resolveAssetUrl(savedLogoUrl)} /></span>}
@@ -379,7 +386,7 @@ function GameManager() {
           <Field label="Text below loading bar (optional)"><input className={inputClass} maxLength={200} onChange={(event) => setAssets({ ...assets, loadingText: event.target.value })} value={assets.loadingText} /></Field>
           {assets.loadingText && <p className="rounded-xl border border-white/10 p-3 text-sm text-slate-300">{assets.loadingText}</p>}
           </div>
-          {form.viewerType !== 'basic' && <div className={assetTab === 'scripts' ? 'space-y-4' : 'hidden'}>
+          {!['basic', 'assets3d'].includes(form.viewerType) && <div className={assetTab === 'scripts' ? 'space-y-4' : 'hidden'}>
             <p className="text-sm text-slate-400">{form.viewerType === 'image' ? 'Image Tracker' : 'World Tracker'} scripts</p>
             {form.viewerType === 'image' && <Field label="Tracker package">
               <ManagementSelect onChange={(trackerPackage) => setAssets((current) => ({ ...current, trackerPackage }))} options={[{ value: 'custom', label: 'Uploaded scripts' }, { value: 'nido', label: 'Bundled Nido tracker' }]} value={assets.trackerPackage} />
@@ -420,10 +427,10 @@ function GameManager() {
           const activeBuild = builds.find((build) => build._id === game.activeBuildId)
           return (
             <article key={game._id} className={`${panelClass} flex w-full flex-col gap-4 sm:flex-row sm:items-center`}>
-              {game.assets?.thumbnailUrl ? <div className="size-14 shrink-0 overflow-hidden rounded-xl"><GameThumbnail className="h-full w-full object-cover" title={game.title} url={game.assets.thumbnailUrl} /></div> : <GameTypeIcon type={game.viewerType} />}
+              <GameTypeIcon type={game.viewerType} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game.title}</h3><StatusBadge value={game.status} /></div>
-                <p className="mt-1 text-sm capitalize text-slate-400">{game.viewerType === 'image' ? 'Image tracker' : `${game.viewerType} viewer`}</p>
+                <p className="mt-1 text-sm capitalize text-slate-400">{game.viewerType === 'assets3d' ? '3D assets' : game.viewerType === 'image' ? 'Image tracker' : `${game.viewerType} viewer`}</p>
                 <p className="mt-1 text-xs text-slate-500">{activeBuild ? `Active build: ${activeBuild.version}` : 'No active build'}</p>
                 <p className="mt-2 text-xs text-slate-500">Created: {formattedTime(game.createdAt)} · Last updated: {formattedTime(game.updatedAt)}</p>
               </div>

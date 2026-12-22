@@ -4,7 +4,7 @@ import EditorDialog from './EditorDialog.jsx'
 
 function GameQRCode({ game, onClose }) {
   const codeRef = useRef(null)
-  const path = game.viewerType === 'image' ? 'image-tracker' : game.viewerType === 'world' ? 'world-tracker' : 'viewer'
+  const path = game.viewerType === 'assets3d' ? '3d' : game.viewerType === 'image' ? 'image-tracker' : game.viewerType === 'world' ? 'world-tracker' : 'viewer'
   const url = new URL(`/${path}/${game.slug}`, window.location.origin).href
 
   function download() {
