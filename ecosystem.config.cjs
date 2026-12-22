@@ -1,10 +1,5 @@
-const os = require("node:os");
-const path = require("node:path");
-
 const appBase = "/var/www/scene";
-const sshKey = (
-  process.env.DEPLOY_SSH_KEY || path.join(os.homedir(), ".ssh", "id_ed25519")
-).replaceAll("\\", "/");
+const sshKey = process.env.DEPLOY_SSH_KEY?.replaceAll("\\", "/");
 
 module.exports = {
   apps: [
@@ -28,7 +23,7 @@ module.exports = {
     staging: {
       user: process.env.DEPLOY_USER || "boom",
       host: process.env.DEPLOY_HOST || "188.166.251.150",
-      key: sshKey,
+      ...(sshKey ? { key: sshKey } : {}),
       ref: process.env.DEPLOY_REF || "origin/main",
       repo: "git@github-scene:allencando19-prog/BoomTech.git",
       path: appBase,
