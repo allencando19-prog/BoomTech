@@ -64,7 +64,7 @@ sudo chown boom:boom /home/boom/.ssh/authorized_keys
 sudo chmod 600 /home/boom/.ssh/authorized_keys
 ```
 
-The deployment uses your SSH client's default key or SSH agent. This avoids PM2's unquoted `-i` path failing when a Windows home folder contains spaces. Set `DEPLOY_SSH_KEY` only if you need a custom key at a path without spaces; otherwise configure the key in your SSH client. Set `DEPLOY_USER`, `DEPLOY_HOST`, or `DEPLOY_REF` to override the other defaults in `ecosystem.config.cjs`.
+From the workstation, set `DEPLOY_SSH_KEY` if the key for VPS access is not `~/.ssh/id_ed25519`. Set `DEPLOY_USER`, `DEPLOY_HOST`, or `DEPLOY_REF` to override the defaults in `ecosystem.config.cjs`.
 
 Create a dedicated GitHub key on the VPS so it remains separate from other repositories' deploy keys:
 
