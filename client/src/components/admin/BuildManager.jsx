@@ -18,8 +18,9 @@ const fileInputs = [
 
 function BuildFilePicker({ extension, file, onChange, onError, optional, savedUrl }) {
   const inputRef = useRef(null)
-  const supportsUnityWeb = extension !== '.loader.js'
-  const allowedExtensions = [extension, `${extension}.br`, ...(supportsUnityWeb ? [`${extension}.unityweb`] : [])]
+  const isModelAsset = ['.glb', '.ogg'].includes(extension)
+  const supportsUnityWeb = extension !== '.loader.js' && !isModelAsset
+  const allowedExtensions = isModelAsset ? [extension] : [extension, `${extension}.br`, ...(supportsUnityWeb ? [`${extension}.unityweb`] : [])]
 
   function selectFile(selected) {
     if (!selected) return
@@ -32,32 +33,13 @@ function BuildFilePicker({ extension, file, onChange, onError, optional, savedUr
     onChange(selected)
   }
 
-  async function openPicker() {
-    if (!window.showOpenFilePicker) {
-      inputRef.current?.click()
-      return
-    }
-    try {
-      const [handle] = await window.showOpenFilePicker({
-        types: [
-          { description: `${extension.slice(1).toUpperCase()} File`, accept: { 'application/octet-stream': [extension] } },
-          { description: 'BR File', accept: { 'application/octet-stream': ['.br'] } },
-          ...(supportsUnityWeb ? [{ description: 'UNITYWEB File', accept: { 'application/octet-stream': ['.unityweb'] } }] : []),
-        ],
-      })
-      selectFile(await handle.getFile())
-    } catch (pickerError) {
-      if (pickerError.name !== 'AbortError') inputRef.current?.click()
-    }
-  }
-
   return <div>
     <p className="text-sm font-medium text-slate-300">{extension} file{optional ? ' (optional)' : ''}</p>
     <div className="build-file-field mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5 text-sm text-white">
-      <button className="build-file-button shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-sm font-semibold hover:border-[#ffd447]/40 hover:text-[#ffe58a]" onClick={openPicker} type="button">Choose file</button>
+      <button className="build-file-button shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-sm font-semibold hover:border-[#ffd447]/40 hover:text-[#ffe58a]" onClick={() => inputRef.current?.click()} type="button">Choose file</button>
       <UploadedFileStatus file={file} savedUrl={savedUrl} />
     </div>
-    <input accept={`${extension},.br${supportsUnityWeb ? ',.unityweb' : ''}`} hidden onChange={(event) => selectFile(event.target.files[0])} ref={inputRef} tabIndex={-1} type="file" />
+    <input accept={isModelAsset ? extension : `${extension},.br${supportsUnityWeb ? ',.unityweb' : ''}`} hidden onChange={(event) => selectFile(event.target.files[0])} ref={inputRef} tabIndex={-1} type="file" />
   </div>
 }
 
@@ -91,6 +73,8 @@ function BuildManager() {
   const [formKey, setFormKey] = useState(0)
   const { visibleItems, pagination } = usePagination(builds)
   const [deleteTarget, setDeleteTarget] = useState(null)
+  const selectedGame = games.find((game) => game._id === form.gameId)
+  const isModelBuild = selectedGame?.viewerType === 'assets3d'
 
   useEffect(() => {
     if (!success) return undefined
@@ -159,8 +143,8 @@ function BuildManager() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (!editingId && fileInputs.some(([field]) => !files[field])) {
-      setError('Select all four Unity build files before uploading.')
+    if (!editingId && (isModelBuild ? !files.modelFile : fileInputs.some(([field]) => !files[field]))) {
+      setError(isModelBuild ? 'Select a GLB model before uploading.' : 'Select all four Unity build files before uploading.')
       return
     }
     setSaving(true)
@@ -169,8 +153,8 @@ function BuildManager() {
     try {
       const payload = new FormData()
       Object.entries(form).forEach(([field, value]) => payload.append(field, value))
-      Object.entries(files).forEach(([field, file]) => { if (file) payload.append(field, file) })
-      streamingAssetFiles.forEach((file) => payload.append('streamingAssets', file, file.name))
+      Object.entries(files).forEach(([field, file]) => { if (file && (isModelBuild ? ['modelFile', 'oggFile'].includes(field) : !['modelFile', 'oggFile'].includes(field))) payload.append(field, file) })
+      if (!isModelBuild) streamingAssetFiles.forEach((file) => payload.append('streamingAssets', file, file.name))
       if (editingId) {
         await updateBuild(editingId, payload)
         setSuccess('Build updated successfully.')
@@ -213,12 +197,12 @@ function BuildManager() {
           <button aria-label="Close editor" className="dismiss-action-button float-right rounded-lg px-3 py-1 text-xl text-slate-400 hover:bg-white/10 hover:text-white" onClick={closeEditor} type="button">×</button>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#ffd447]">Build management</p>
           <h2 className="mt-2 text-xl font-semibold text-white">{editingId ? 'Edit build' : 'Upload a build'}</h2>
-          <p className="mt-1 text-sm text-slate-500">Link a complete Unity WebGL build to one game.</p>
+          <p className="mt-1 text-sm text-slate-500">{isModelBuild ? 'Upload a GLB model for this 3D asset.' : 'Link a complete Unity WebGL build to one game.'}</p>
         </div>
         {error && <Notice>{error}</Notice>}
         {games.length === 0 && <Notice>Create a game in Game Management before uploading its build.</Notice>}
         <Field label="Game">
-          <ManagementSelect disabled={games.length === 0} onChange={(gameId) => setForm({ ...form, gameId })} options={[{ value: '', label: 'Select a game' }, ...games.map((game) => ({ value: game._id, label: game.title }))]} value={form.gameId} />
+          <ManagementSelect disabled={games.length === 0} onChange={(gameId) => { setForm({ ...form, gameId }); setFiles({}); setStreamingAssetFiles([]) }} options={[{ value: '', label: 'Select a game' }, ...games.map((game) => ({ value: game._id, label: game.title }))]} value={form.gameId} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Version">
@@ -231,13 +215,18 @@ function BuildManager() {
         <Field label="Description">
           <textarea className={`${inputClass} min-h-24 resize-y`} maxLength={1000} onChange={(event) => setForm({ ...form, description: event.target.value })} value={form.description} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {fileInputs.map(([field, extension]) => (
-            <BuildFilePicker extension={extension} file={files[field]} key={field} onChange={(file) => setFiles((current) => ({ ...current, [field]: file }))} onError={setError} optional={Boolean(editingId)} savedUrl={editingBuild?.[`${field.replace('File', '')}Url`]} />
-          ))}
-        </div>
-        {editingId && <p className="text-xs text-slate-500">Leave a file empty to keep the currently uploaded file and Streaming Assets.</p>}
-        <StreamingAssetsPicker files={streamingAssetFiles} onChange={setStreamingAssetFiles} savedAssets={editingBuild?.streamingAssets} />
+        {isModelBuild ? <div className="grid gap-4 sm:grid-cols-2">
+          <BuildFilePicker extension=".glb" file={files.modelFile} onChange={(file) => setFiles((current) => ({ ...current, modelFile: file }))} onError={setError} savedUrl={editingBuild?.modelUrl} />
+          <BuildFilePicker extension=".ogg" file={files.oggFile} onChange={(file) => setFiles((current) => ({ ...current, oggFile: file }))} onError={setError} optional savedUrl={editingBuild?.oggUrl} />
+        </div> : <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {fileInputs.map(([field, extension]) => (
+              <BuildFilePicker extension={extension} file={files[field]} key={field} onChange={(file) => setFiles((current) => ({ ...current, [field]: file }))} onError={setError} optional={Boolean(editingId)} savedUrl={editingBuild?.[`${field.replace('File', '')}Url`]} />
+            ))}
+          </div>
+          <StreamingAssetsPicker files={streamingAssetFiles} onChange={setStreamingAssetFiles} savedAssets={editingBuild?.streamingAssets} />
+        </>}
+        {editingId && <p className="text-xs text-slate-500">Leave the file selection empty to keep the currently uploaded {isModelBuild ? 'GLB and OGG files' : 'build files and Streaming Assets'}.</p>}
         <div className="flex items-center gap-3 pt-1">
           <button className="rounded-xl bg-[#ffd447] px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-[#ffe174] disabled:opacity-60" disabled={saving} type="submit">{saving ? 'Saving…' : editingId ? 'Save changes' : 'Upload build'}</button>
           <button className="dismiss-action-button rounded-xl px-4 py-2.5 text-sm text-slate-400 hover:text-white" disabled={saving} onClick={closeEditor} type="button">Cancel</button>
@@ -257,7 +246,8 @@ function BuildManager() {
               <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#ffd447]/10 font-bold text-[#ffe58a]">{build.version}</div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="truncate font-semibold text-white">{game?.title || 'Unassigned'}</h3><StatusBadge value={build.status} /></div>
-                <p className="mt-1 text-sm text-slate-400">Unity WebGL · 4 build files{[build.dataUrl, build.wasmUrl, build.frameworkUrl, build.loaderUrl].some((url) => url?.endsWith('.br')) ? ' · Brotli compressed' : ''}{[build.dataUrl, build.wasmUrl, build.frameworkUrl].some((url) => url?.endsWith('.unityweb')) ? ' · UnityWeb compressed' : ''}{build.brUrl ? ' · legacy .br attachment' : ''}{build.streamingAssets?.length ? ` · ${build.streamingAssets.length} Streaming Assets files` : ''}</p>
+                <p className="mt-1 text-sm text-slate-400">{build.modelUrl ? '3D asset · GLB model' : <>Unity WebGL · 4 build files{[build.dataUrl, build.wasmUrl, build.frameworkUrl, build.loaderUrl].some((url) => url?.endsWith('.br')) ? ' · Brotli compressed' : ''}{[build.dataUrl, build.wasmUrl, build.frameworkUrl].some((url) => url?.endsWith('.unityweb')) ? ' · UnityWeb compressed' : ''}{build.brUrl ? ' · legacy .br attachment' : ''}{build.streamingAssets?.length ? ` · ${build.streamingAssets.length} Streaming Assets files` : ''}</>}</p>
+                {build.modelUrl && build.oggUrl && <p className="mt-1 text-xs text-slate-500">OGG audio</p>}
                 {build.description && <p className="mt-1 truncate text-xs text-slate-500">{build.description}</p>}
                 <p className="mt-2 text-xs text-slate-500">Created: {formatDateTime(build.createdAt)} · Last updated: {formatDateTime(build.updatedAt)}</p>
               </div>

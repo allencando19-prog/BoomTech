@@ -7,7 +7,10 @@ const { removeStoredFile, uploadUrl } = require("../config/uploads");
 const { fileFields } = require("../utils/buildFiles");
 
 const router = express.Router();
+const modelFields = new Set(["modelUrl", "oggUrl"]);
 const uploadFields = {
+  modelFile: "modelUrl",
+  oggFile: "oggUrl",
   dataFile: "dataUrl",
   wasmFile: "wasmUrl",
   frameworkFile: "frameworkUrl",
@@ -64,16 +67,15 @@ router.post("/", buildUpload, async (req, res) => {
     removeUploads(files, streamingAssets);
     return res.status(400).json({ message: "Select a valid game." });
   }
-  if (!data.version || ["dataUrl", "wasmUrl", "frameworkUrl", "loaderUrl"].some((field) => !files[field])) {
-    removeUploads(files, streamingAssets);
-    return res.status(400).json({ message: "Version and all four Unity build files are required." });
-  }
-
   try {
     const game = await Game.findOne({ _id: data.gameId, deletedAt: null });
     if (!game) {
       removeUploads(files, streamingAssets);
       return res.status(400).json({ message: "The selected game no longer exists." });
+    }
+    if (!data.version || (game.viewerType === "assets3d" ? !files.modelUrl || Object.keys(files).some((field) => !modelFields.has(field)) || streamingAssets.length : Object.keys(files).some((field) => modelFields.has(field)) || ["dataUrl", "wasmUrl", "frameworkUrl", "loaderUrl"].some((field) => !files[field]))) {
+      removeUploads(files, streamingAssets);
+      return res.status(400).json({ message: game.viewerType === "assets3d" ? "Version and one GLB model are required." : "Version and all four Unity build files are required." });
     }
     createdBuild = await Build.create({ ...data, ...files, ...(streamingAssets.length ? { streamingAssets, streamingAssetsUrl: req.streamingAssetsUrl } : {}), createdBy: req.admin.id });
     if (createdBuild.status === "ready" && !game.activeBuildId) {
@@ -109,9 +111,14 @@ router.patch("/:id", buildUpload, async (req, res) => {
     }
     const data = buildData(req.body);
     const nextGameId = data.gameId || build.gameId;
-    if (!mongoose.isValidObjectId(nextGameId) || !(await Game.exists({ _id: nextGameId, deletedAt: null }))) {
+    const nextGame = mongoose.isValidObjectId(nextGameId) ? await Game.findOne({ _id: nextGameId, deletedAt: null }) : null;
+    if (!nextGame) {
       removeUploads(files, streamingAssets);
       return res.status(400).json({ message: "Select a valid game." });
+    }
+    if (nextGame.viewerType === "assets3d" ? (!files.modelUrl && !build.modelUrl) || Object.keys(files).some((field) => !modelFields.has(field)) || streamingAssets.length : Object.keys(files).some((field) => modelFields.has(field)) || Boolean(build.modelUrl)) {
+      removeUploads(files, streamingAssets);
+      return res.status(400).json({ message: nextGame.viewerType === "assets3d" ? "Select a GLB model for this 3D asset build." : "Select a Unity build for this game." });
     }
 
     const activeGame = await Game.findOne({ activeBuildId: build._id });
@@ -124,15 +131,19 @@ router.patch("/:id", buildUpload, async (req, res) => {
     const previousFiles = Object.fromEntries(fileFields.map((field) => [field, build[field]]));
     const previousStreamingAssets = build.streamingAssets || [];
     Object.assign(build, data, files);
-    if (streamingAssets.length) {
+    if (nextGame.viewerType === "assets3d" && files.modelUrl) {
+      for (const field of ["dataUrl", "wasmUrl", "frameworkUrl", "loaderUrl", "brUrl"]) build[field] = "";
+      build.streamingAssets = [];
+      build.streamingAssetsUrl = "";
+    } else if (streamingAssets.length) {
       build.streamingAssets = streamingAssets;
       build.streamingAssetsUrl = req.streamingAssetsUrl;
     }
     await build.save();
     for (const field of fileFields) {
-      if (files[field]) removeStoredFile(previousFiles[field]);
+      if (files[field] || (nextGame.viewerType === "assets3d" && files.modelUrl && !modelFields.has(field))) removeStoredFile(previousFiles[field]);
     }
-    if (streamingAssets.length) {
+    if (streamingAssets.length || (nextGame.viewerType === "assets3d" && files.modelUrl)) {
       for (const asset of previousStreamingAssets) removeStoredFile(asset.url);
     }
     res.locals.auditTarget = { id: build.id, name: `Build ${build.version}` };

@@ -12,6 +12,7 @@ const gameSchema = new mongoose.Schema(
       thumbnailUrl: { type: String, default: "" },
       logoUrl: { type: String, default: "" },
       backgroundColor: { type: String, default: "#111216" },
+      modelBackgroundColor: { type: String, default: "#111216" },
       alignment: { type: String, enum: ["top", "center", "bottom"], default: "center" },
       fillColor: { type: String, default: "#60a5fa" },
       fillColorSolid: { type: String, default: "#ffd447" },
@@ -36,7 +37,7 @@ const gameSchema = new mongoose.Schema(
     },
     viewerType: {
       type: String,
-      enum: ["basic", "image", "world"],
+      enum: ["basic", "image", "world", "assets3d"],
       default: "basic",
       required: true,
     },

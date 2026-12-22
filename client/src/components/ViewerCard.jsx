@@ -1,6 +1,11 @@
 import GameThumbnail from './GameThumbnail.jsx'
+import ModelCardPreview from './ModelCardPreview.jsx'
 
 const cardStyles = {
+  assets3d: {
+    background: 'from-emerald-300/25 via-cyan-400/15 to-sky-400/25',
+    accent: 'text-emerald-100',
+  },
   basic: {
     background: 'from-sky-400/25 via-indigo-400/15 to-violet-500/30',
     accent: 'text-sky-100',
@@ -58,7 +63,7 @@ function ViewerIllustration({ type }) {
 function ViewerCard({ viewer, index }) {
   const type = viewer.viewerType || viewer.type || 'basic'
   const styles = cardStyles[type] || cardStyles.basic
-  const href = `/${type === 'image' ? 'image-tracker' : type === 'world' ? 'world-tracker' : 'viewer'}/${viewer.slug || viewer._id}`
+  const href = `/${type === 'assets3d' ? '3d' : type === 'image' ? 'image-tracker' : type === 'world' ? 'world-tracker' : 'viewer'}/${viewer.slug || viewer._id}`
 
   const card = (
     <article className="viewer-card group relative aspect-square overflow-hidden rounded-[1.4rem] border border-white/15 bg-slate-950 text-white shadow-[0_4px_14px_-6px_rgba(0,0,0,0.28)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_8px_20px_-8px_rgba(0,0,0,0.36)]">
@@ -68,7 +73,9 @@ function ViewerCard({ viewer, index }) {
           <ViewerIllustration type={type} />
         </div>
       </div>
-      {viewer.assets?.thumbnailUrl && <GameThumbnail className="absolute inset-0 h-full w-full object-cover" title={viewer.title} url={viewer.assets.thumbnailUrl} />}
+      {type === 'assets3d' && viewer.activeBuildId?.modelUrl
+        ? <ModelCardPreview backgroundColor={viewer.assets?.modelBackgroundColor} url={viewer.activeBuildId.modelUrl} />
+        : type !== 'assets3d' && viewer.assets?.thumbnailUrl && <GameThumbnail className="absolute inset-0 h-full w-full object-cover" title={viewer.title} url={viewer.assets.thumbnailUrl} />}
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-slate-950/15" />
       <h3 className="absolute bottom-4 left-4 right-14 text-lg font-semibold tracking-tight text-white sm:bottom-5 sm:left-5 sm:text-xl">
         {viewer.title}

@@ -8,7 +8,7 @@ import { getSession, signOut } from './services/auth.js'
 
 const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
 const isAdminPath = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/')
-const isViewerPath = ['/viewer/', '/image-tracker/', '/world-tracker/'].some((prefix) => normalizedPath.startsWith(prefix))
+const isViewerPath = ['/viewer/', '/image-tracker/', '/world-tracker/', '/3d/'].some((prefix) => normalizedPath.startsWith(prefix))
 const isImageTrackerTestPath = normalizedPath === '/image-tracker-test'
 const isImagePreviewPath = normalizedPath.startsWith('/admin/image-tracker-preview/')
 const isWorldPreviewPath = normalizedPath.startsWith('/admin/world-tracker-preview/')

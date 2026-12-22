@@ -4,6 +4,7 @@ import UnityPlayer from '../components/UnityPlayer.jsx'
 import ImageTracker from './ImageTracker.jsx'
 import WorldTracker from './WorldTracker.jsx'
 import MobileOnlyNotice from './MobileOnlyNotice.jsx'
+import ModelViewer from '../components/ModelViewer.jsx'
 
 const isMobilePhone = () => Boolean(navigator.userAgentData?.mobile) || /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navigator.userAgent)
 
@@ -37,6 +38,10 @@ function Viewer({ gameId, theme }) {
 
   if (game?.viewerType === 'world') {
     return <WorldTracker game={game} theme={theme} />
+  }
+
+  if (game?.viewerType === 'assets3d') {
+    return <ModelViewer game={game} theme={theme} />
   }
 
   if (game?.viewerType === 'basic') {

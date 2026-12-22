@@ -14,7 +14,7 @@ function ViewerSection({ id, title, description, viewers }) {
           </h2>
           <p className="mt-1.5 text-sm text-slate-400">{description}</p>
         </div>
-        <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-slate-400">
+        <span className="viewer-count-badge rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-slate-400">
           {String(viewers.length).padStart(2, '0')} games
         </span>
       </div>

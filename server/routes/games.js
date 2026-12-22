@@ -11,8 +11,8 @@ router.get("/", async (_req, res) => {
     const games = await Game.find({ deletedAt: null, status: "published", activeBuildId: { $ne: null } })
       .sort({ createdAt: -1 })
       .select("-createdBy")
-      .populate({ path: "activeBuildId", match: { deletedAt: null, status: "ready" }, select: "_id gameId" });
-    return res.json({ games: games.filter((game) => game.activeBuildId) });
+      .populate({ path: "activeBuildId", match: { deletedAt: null, status: "ready" }, select: "_id gameId modelUrl" });
+    return res.json({ games: games.filter((game) => game.activeBuildId && (game.viewerType === "assets3d" ? game.activeBuildId.modelUrl : !game.activeBuildId.modelUrl)) });
   } catch (error) {
     console.error("Game listing failed:", error);
     return res.status(500).json({ message: "Unable to load games right now." });
@@ -36,7 +36,7 @@ router.get("/:id", async (req, res) => {
       gameId: game._id,
       deletedAt: null, status: "ready",
     }).select("-createdBy").lean();
-    if (!activeBuild) return res.status(404).json({ message: "This game has no ready build." });
+    if (!activeBuild || (game.viewerType === "assets3d" ? !activeBuild.modelUrl : Boolean(activeBuild.modelUrl))) return res.status(404).json({ message: "This game has no ready build." });
     return res.json({ game: { ...game, activeBuild } });
   } catch (error) {
     console.error("Game lookup failed:", error);
@@ -52,7 +52,7 @@ router.post("/:id/plays", async (req, res) => {
     const game = await Game.findOne({ _id: req.params.id, deletedAt: null, status: "published", activeBuildId: { $ne: null } });
     if (!game) return res.status(404).json({ message: "Game not found." });
     const build = await Build.findOne({ _id: game.activeBuildId, gameId: game._id, deletedAt: null, status: "ready" });
-    if (!build) return res.status(404).json({ message: "This game has no ready build." });
+    if (!build || (game.viewerType === "assets3d" ? !build.modelUrl : Boolean(build.modelUrl))) return res.status(404).json({ message: "This game has no ready build." });
     await Play.create({ gameId: game._id, buildId: build._id, gameTitle: game.title });
     return res.status(201).json({ message: "Play recorded." });
   } catch (error) {

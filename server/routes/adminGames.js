@@ -8,7 +8,7 @@ const { uploadUrl, removeStoredFile } = require("../config/uploads");
 const router = express.Router();
 const allowedFields = ["title", "description", "viewerType", "mobileOnly", "activeBuildId", "status"];
 const { assetFiles, cleanupGameAssets } = require("../utils/gameFiles");
-const assetFields = ["backgroundColor", "alignment", "fillColor", "fillColorSolid", "fillStyle", "fillColorMid1", "fillColorMid2", "fillColorEnd", "fillColorStopCount", "fillColorStopPositions", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText", "targetImageName", "trackerPackage"];
+const assetFields = ["backgroundColor", "modelBackgroundColor", "alignment", "fillColor", "fillColorSolid", "fillStyle", "fillColorMid1", "fillColorMid2", "fillColorEnd", "fillColorStopCount", "fillColorStopPositions", "emptyColor", "barWidth", "barHeight", "barRadius", "loadingText", "targetImageName", "trackerPackage"];
 const hexColor = /^#[0-9a-fA-F]{6}$/;
 const slugify = (title) => title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const targetName = (filename) => filename.replace(/\.[^.]+$/, "").replace(/_/g, " ");
@@ -53,7 +53,7 @@ function invalidAssets(assets) {
       || (assets.fillColorStopCount !== undefined && assets.fillColorStopPositions.length !== Number(assets.fillColorStopCount))));
   return invalidStops
     || (assets.trackerPackage !== undefined && !["custom", "nido"].includes(assets.trackerPackage))
-    || ["backgroundColor", "fillColor", "fillColorSolid", "fillColorMid1", "fillColorMid2", "fillColorEnd", "emptyColor"].some((field) => assets[field] !== undefined && !hexColor.test(assets[field]))
+    || ["backgroundColor", "modelBackgroundColor", "fillColor", "fillColorSolid", "fillColorMid1", "fillColorMid2", "fillColorEnd", "emptyColor"].some((field) => assets[field] !== undefined && !hexColor.test(assets[field]))
     || new Set((assets.targetImages || []).map((target) => target.name.toLowerCase())).size !== (assets.targetImages || []).length
     || Boolean(assets.targetImageUrl && assets.targetImages?.length);
 }
@@ -148,9 +148,18 @@ router.patch("/:id", gameUpload, async (req, res) => {
       cleanupGameAssets(assets);
       return res.status(400).json({ message: "Select a ready build linked to this game." });
     }
+    const nextViewerType = data.viewerType || game.viewerType;
     if ((data.status || game.status) === "published" && !selectedBuild) {
       cleanupGameAssets(assets);
       return res.status(400).json({ message: "Published games require a ready active build." });
+    }
+    if ((data.status || game.status) === "published" && nextViewerType === "assets3d" && !selectedBuild.modelUrl) {
+      cleanupGameAssets(assets);
+      return res.status(400).json({ message: "Select a ready GLB build before publishing a 3D asset." });
+    }
+    if ((data.status || game.status) === "published" && nextViewerType !== "assets3d" && selectedBuild.modelUrl) {
+      cleanupGameAssets(assets);
+      return res.status(400).json({ message: "Select a ready Unity build for this viewer category." });
     }
     if ((data.status || game.status) === "published"
       && (data.viewerType || game.viewerType) === "image"
