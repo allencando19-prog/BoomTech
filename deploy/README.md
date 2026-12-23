@@ -141,6 +141,7 @@ After the first successful deployment, install the site config:
 
 ```bash
 sudo cp /var/www/scene/current/deploy/nginx/scene.conf /etc/nginx/sites-available/scene
+sudo install -m 644 /var/www/scene/current/deploy/nginx/security-headers.conf /etc/nginx/snippets/scene-security-headers.conf
 sudo ln -sfn /etc/nginx/sites-available/scene /etc/nginx/sites-enabled/scene
 sudo nginx -t
 sudo systemctl reload nginx
@@ -200,12 +201,40 @@ The server reads this file at startup. Do not commit it. Changes to `VITE_` clie
 
 ### Nginx config changed
 
+For the security headers update, deploy the code first, then install the snippet on the VPS:
+
+```bash
+sudo install -m 644 /var/www/scene/current/deploy/nginx/security-headers.conf /etc/nginx/snippets/scene-security-headers.conf
+sudo nano /etc/nginx/sites-available/scene
+```
+
+Inside the existing HTTPS `server` block, add this line. Also add it inside any location that defines its own `add_header`, including the three bundled Brotli locations:
+
+```nginx
+include /etc/nginx/snippets/scene-security-headers.conf;
+```
+
+Keep the existing Certbot certificate paths and HTTPS settings. Replacing the live site file with the initial HTTP template would remove those settings. Future header updates only need the snippet copied again and Nginx reloaded.
+
+The snippet adds all six headers from the security report to successful and error responses. HSTS covers this hostname without opting other subdomains into HTTPS. The permissions policy allows this site's camera, location, and motion sensors for AR while disabling microphone, payment, and USB access. CSP allows same-origin uploads, blob workers/media, and inline styles. It retains `unsafe-eval` for older Unity/OpenCV JavaScript, but blocks inline scripts and external resource origins. Uploaded builds that fetch external services need those specific origins reviewed and added before use. The bundled standalone Nido HTML has inline scripts and should be launched through the application's tracker page instead.
+
 After editing `/etc/nginx/sites-available/scene`, validate and reload Nginx:
 
 ```bash
 sudo nginx -t
 sudo systemctl reload nginx
 ```
+
+Verify the headers on both public and administrator pages:
+
+```bash
+curl -sSI https://internship-2026-a.boomtech.co/
+curl -sSI https://internship-2026-a.boomtech.co/admin
+curl -sSI https://internship-2026-a.boomtech.co/api/games
+curl -sSI https://internship-2026-a.boomtech.co/nido_demo_build/Build/Build.wasm.br
+```
+
+Check that the compressed file still has `Content-Encoding: br` and `Content-Type: application/wasm`. Then test sign-in, thumbnails, and one working image/world tracker on a phone. The security scanner results will change only after installing the snippet and reloading Nginx. PM2 deployment alone does not update Nginx.
 
 ### Check app status and logs
 
